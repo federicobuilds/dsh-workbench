@@ -1,3 +1,5 @@
+import { tmpdir as portableTmpdir } from 'node:os';
+import { realpathSync as resolveTestTmpdir } from 'node:fs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
@@ -5,7 +7,7 @@ import { originalHost, closeOriginalHosts } from '../src/original-host.mjs';
 import { hostEvent } from '../src/native-events.mjs';
 after(closeOriginalHosts);
 async function fixture(t, judge) {
- const root=await mkdtemp('/private/tmp/clef-context-');t.after(()=>rm(root,{recursive:true,force:true}));
+ const root=await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/clef-context-');t.after(()=>rm(root,{recursive:true,force:true}));
  await mkdir(root+'/.kilocode/memory',{recursive:true});await writeFile(root+'/.kilocode/memory/INDEX.md','# Fixture\n');await writeFile(root+'/.kilocode/memory/changelog.md','# Changes\n');
  await mkdir(root+'/.codex-workbench');await writeFile(root+'/.codex-workbench/config.json','{"semantic":false,"judge":true}');
  const host=await originalHost(root,{judge});return {root,host,event:{cwd:root,session_id:'context',turn_id:'first'}};

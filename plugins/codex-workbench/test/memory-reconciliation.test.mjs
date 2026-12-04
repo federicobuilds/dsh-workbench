@@ -1,3 +1,5 @@
+import { tmpdir as portableTmpdir } from 'node:os';
+import { realpathSync as resolveTestTmpdir } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,appendFile,readFile,rm,symlink} from 'node:fs/promises';
@@ -6,7 +8,7 @@ import {readProjectReminders} from '../vendor/memory/memory.mjs';
 import {recordMemoryEvent} from '../vendor/reminders/project-store.mjs';
 
 async function fixture(t){
- const dir=await mkdtemp('/private/tmp/codex-source-recovery-'),root=join(dir,'project'),home=join(dir,'home'),runtimeHome=join(dir,'runtime');
+ const dir=await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/codex-source-recovery-'),root=join(dir,'project'),home=join(dir,'home'),runtimeHome=join(dir,'runtime');
  await mkdir(join(root,'.kilocode/memory'),{recursive:true});await mkdir(join(home,'sessions'),{recursive:true});
  await writeFile(join(root,'.kilocode/memory/INDEX.md'),'# Project\n');await writeFile(join(root,'.kilocode/memory/decisions.md'),'# Decisions\n\nRecovery policy.\n');await writeFile(join(root,'.kilocode/memory/changelog.md'),'# Changes\n');
  const path=join(home,'sessions','rollout.jsonl'),session='recovery',options={codexHome:home,runtimeHome};
@@ -123,7 +125,7 @@ test('covered quotes match redacted line wrapping but reject paraphrases',async(
 
 test('app-owned maintenance takes over its fallback and fallback recovers after app owner exits',async t=>{
  const {spawn}=await import('node:child_process');
- const dir=await mkdtemp('/private/tmp/codex-memory-owner-'),path=join(dir,'memory-maintenance.owner.lock'),children=[];
+ const dir=await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/codex-memory-owner-'),path=join(dir,'memory-maintenance.owner.lock'),children=[];
  t.after(async()=>{for(const c of children)c.kill('SIGTERM');await new Promise(r=>setTimeout(r,250));await rm(dir,{recursive:true,force:true});});
  const {fileURLToPath}=await import('node:url');
  const launch=(...args)=>{const c=spawn(process.execPath,[fileURLToPath(new URL('../src/memory-daemon.mjs',import.meta.url)),...args],{env:{...process.env,WORKBENCH_RUNTIME_DIR:dir},stdio:'ignore'});children.push(c);return c;};

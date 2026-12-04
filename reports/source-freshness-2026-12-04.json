@@ -223,9 +223,9 @@
     "chatFoldersAndMac": "Passed: 5 tests.",
     "focusedFunctional": "All existing DSH suites passed: 374 tests; two optional live Ollama tests skipped. Seven existing plugins have no dedicated suite and retain source/import/install smoke coverage only.",
     "liveDSH": "Not exercised; no running desktop/profile changes.",
-    "codex": "151 passed, four optional skips; full portable build passed.",
+    "codex": "154 passed, four optional skips; full portable build passed, including maintained background-index lifecycle regressions.",
     "smoke": "29 archives installed/imported; repeat install and rollback guards passed.",
-    "sharedEngines": "15 safety/regression tests passed; 60 provenance mappings checked.",
+    "sharedEngines": "17 safety/regression tests passed; 60 provenance mappings checked.",
     "marketplace": "prepare-only staged version 0.2.0 in a temporary marketplace; no live installation changed."
   },
   "integrationCorrections": [

@@ -1,3 +1,5 @@
+import { tmpdir as portableTmpdir } from 'node:os';
+import { realpathSync as resolveTestTmpdir } from 'node:fs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
@@ -13,7 +15,7 @@ import { withSession, sha } from '../src/state.mjs';
 after(closeOriginalHosts);
 
 async function fixture(t) {
-  const root = await mkdtemp('/private/tmp/codex-memory-workflow-');
+  const root = await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/codex-memory-workflow-');
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(root + '/.codex-workbench');
   await writeFile(root + '/.codex-workbench/config.json', '{"semantic":false,"verification":false}');

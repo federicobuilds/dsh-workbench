@@ -1,3 +1,5 @@
+import { tmpdir as portableTmpdir } from 'node:os';
+import { realpathSync as resolveTestTmpdir } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, writeFile, rm, realpath, symlink } from 'node:fs/promises';
@@ -7,7 +9,7 @@ import { discoverHooks } from '../src/hook-discovery.mjs';
 
 const template = JSON.parse(await readFile(new URL('../hooks/template.json', import.meta.url), 'utf8'));
 test('Codex discovers eleven lifecycle hooks including child activity without granting trust', async t => {
-  const home = await realpath(await mkdtemp('/private/tmp/workbench-hook-registration-'));
+  const home = await realpath(await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/workbench-hook-registration-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   const unrelated = { type: 'command', command: 'echo existing-user-hook' };
   await writeFile(join(home, 'hooks.json'), JSON.stringify({ description: 'Existing user configuration', hooks: { Stop: [{ matcher: '*', hooks: [unrelated] }] } }));
@@ -35,7 +37,7 @@ test('upgrades replace only prior Workbench registrations and quote paths safely
 });
 
 test('registration refuses symlinked user configuration', async t => {
-  const home = await realpath(await mkdtemp('/private/tmp/workbench-hook-symlink-'));
+  const home = await realpath(await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/workbench-hook-symlink-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   await writeFile(join(home, 'other.json'), '{}'); await symlink(join(home, 'other.json'), join(home, 'hooks.json'));
   await assert.rejects(() => registerHooks(home, '/tmp/plugins/codex-workbench/0.1.1', template), /symlinked/);

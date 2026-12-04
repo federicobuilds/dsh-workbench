@@ -1,3 +1,5 @@
+import { tmpdir as portableTmpdir } from 'node:os';
+import { realpathSync as resolveTestTmpdir } from 'node:fs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, realpath, rm } from 'node:fs/promises';
@@ -8,7 +10,7 @@ import { reminders, closeEngines } from '../src/engines.mjs';
 after(closeEngines);
 
 async function fixture(t) {
-  const root = await realpath(await mkdtemp('/private/tmp/workbench-auto-review-'));
+  const root = await realpath(await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/workbench-auto-review-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, '.kilocode/memory'), { recursive: true });
   await writeFile(join(root, '.kilocode/memory/INDEX.md'), '# Fixture\n');

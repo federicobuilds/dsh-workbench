@@ -251,9 +251,9 @@
       "source": "packages/dsh-workspace-index/index.mjs",
       "mode": "adapter",
       "sourceSha256": "3d539a7985a7b1a6ad3c76eac2e1a0de1c418f9260dfe91003dd8bca97c37eaa",
-      "portedSha256": "8c7ecc9fe6227d6ac533fed9c155796db4600248301ede6077f41d713ec222f8",
-      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
-      "adaptationReason": "Codex transport/schema imports and runtime-artifact exclusions; preserve unchanged indexes without replacing their file or timestamp, while changed-source rebuilds and the original watcher lifecycle remain enabled."
+      "portedSha256": "7ee41a45b3eb49e6754823a262963000af26c707937ae3a0df30d828da5ced36",
+      "reviewNote": "Reviewed maintained Codex lifecycle source and restored request-abort isolation, autoWatch control, explicit unwatch persistence and disposal guards without changing DSH canonical sources.",
+      "adaptationReason": "Codex vendored schema and host protocol replace DSH transport; exclude .codex-workbench runtime artifacts and preserve unchanged index files/timestamps. Retain maintained lifecycle fixes: automatic builds honor autoWatch, explicit unwatch records autoPaused before first watcher, automatic builds detach request aborts while cleanup owns their cancellation, and disposed hosts never restart builds."
     },
     {
       "file": "semantic/embedding.mjs",

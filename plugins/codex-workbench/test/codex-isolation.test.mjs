@@ -1,3 +1,5 @@
+import { tmpdir as portableTmpdir } from 'node:os';
+import { realpathSync as resolveTestTmpdir } from 'node:fs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
@@ -8,7 +10,7 @@ import { loadJudgeConfig } from '../vendor/judge/judge-config.mjs';
 import { bridgeCall, closeBridge } from '../src/host-bridge.mjs';
 after(async () => { await closeBridge(); await closeOriginalHosts(); });
 async function fixture(t) {
-  const root = await mkdtemp('/private/tmp/codex-source-isolation-');
+  const root = await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/codex-source-isolation-');
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, '.codex-workbench'));
   await writeFile(join(root, '.codex-workbench/config.json'), JSON.stringify({ semantic: false, judge: false, memory: false }));

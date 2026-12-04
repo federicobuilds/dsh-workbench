@@ -697,12 +697,14 @@ export function apply(ctx, config = {}) {
   const automaticBuilds = new Map();
   let disposed = false;
 
-  function runAutomaticRebuild(root) {
+  function runAutomaticRebuild(root, exec = {}) {
     if (disposed) return;
     const controller = new AbortController();
     automaticBuilds.set(root, controller);
-    void buildIndex({ action: 'build', watch: true, root }, { signal: controller.signal })
-      .catch(() => {})
+    // Background work belongs to the index lifecycle, not the short-lived
+    // chat/tool request that discovered the workspace. Expiring that request
+    // discarded all unpublished vectors and caused the next step to repeat them.
+    return buildIndex({ action: 'build', watch: autoWatch, root }, { ...exec, signal: controller.signal })
       .finally(() => { if (automaticBuilds.get(root) === controller) automaticBuilds.delete(root); });
   }
 
@@ -723,7 +725,7 @@ export function apply(ctx, config = {}) {
         return;
       }
       pending.queued = false;
-      runAutomaticRebuild(root);
+      void runAutomaticRebuild(root)?.catch(() => {});
     }, 1500);
     pending.timer.unref?.();
   }
@@ -759,8 +761,8 @@ export function apply(ctx, config = {}) {
     const pending = rebuilds.get(realRoot);
     if (pending) clearTimeout(pending.timer);
     rebuilds.delete(realRoot);
+    if (!watcherStates.has(realRoot)) markDirty(realRoot);
     const state = watcherStates.get(realRoot);
-    if (!state) return;
     state.autoPaused = true;
     state.watching = false;
     state.recursive = false;
@@ -1315,7 +1317,7 @@ export function apply(ctx, config = {}) {
         rebuilds.delete(root);
       } else if (pending.queued && !pending.timer && !disposed) {
         pending.queued = false;
-        runAutomaticRebuild(root);
+        void runAutomaticRebuild(root)?.catch(() => {});
       }
     });
     builds.set(root, { progress, promise });
@@ -1454,12 +1456,12 @@ export function apply(ctx, config = {}) {
 
   const autoBuilt = new Set();
   const triggerAutoBuild = (exec) => {
-    if (!autoBuild) return;
+    if (!autoBuild || disposed) return;
     try {
       const root = resolveRoot({}, exec, ctx);
-      if (root && !autoBuilt.has(root)) {
+      if (root && !watcherStates.get(root)?.autoPaused && !autoBuilt.has(root)) {
         autoBuilt.add(root);
-        void buildIndex({ action: 'build', watch: autoWatch, root }, exec)
+        void runAutomaticRebuild(root, exec)
           .then(result => { if (result.status !== 'ok') autoBuilt.delete(root); })
           .catch(() => { autoBuilt.delete(root); });
       }

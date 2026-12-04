@@ -1,3 +1,5 @@
+import { tmpdir as portableTmpdir } from 'node:os';
+import { realpathSync as resolveTestTmpdir } from 'node:fs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
@@ -6,7 +8,7 @@ import { hostEvent } from '../src/native-events.mjs';
 
 after(closeOriginalHosts);
 async function fixture(t, judge = async () => ({ decision: 'UNSURE' })) {
-  const root = await mkdtemp('/private/tmp/workbench-original-contract-');
+  const root = await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/workbench-original-contract-');
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(root + '/.kilocode/memory', { recursive: true });
   await writeFile(root + '/.kilocode/memory/INDEX.md', '# Fixture\n');

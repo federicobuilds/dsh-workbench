@@ -1,3 +1,5 @@
+import { tmpdir as portableTmpdir } from 'node:os';
+import { realpathSync as resolveTestTmpdir } from 'node:fs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
@@ -6,7 +8,7 @@ import { hostEvent } from '../src/native-events.mjs';
 import { withSession } from '../src/state.mjs';
 after(closeOriginalHosts);
 async function fixture(t, options={}, features={}) {
- const root=await mkdtemp('/private/tmp/codex-audit-contract-');t.after(()=>rm(root,{recursive:true,force:true}));
+ const root=await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/codex-audit-contract-');t.after(()=>rm(root,{recursive:true,force:true}));
  await mkdir(root+'/.codex-workbench');await writeFile(root+'/.codex-workbench/config.json',JSON.stringify({semantic:false,memory:false,...features}));
  const host=await originalHost(root,{judge:async()=>({decision:'stay',judge:'fixture'}),...options});
  const session=await host.loadSession('native-audit');
@@ -32,7 +34,7 @@ test('native background polling preserves intermediate output and namespaced set
  const job=host.services.jobs.get('42',owner);assert.equal(job.status,'completed');assert.equal(job.output,'start\nmiddle\nend\n');
 });
 test('host restart restores actual recent Codex messages rather than a stale fallback prompt',async t=>{
- const root=await mkdtemp('/private/tmp/codex-audit-restore-');t.after(()=>rm(root,{recursive:true,force:true}));await mkdir(root+'/.codex-workbench');await writeFile(root+'/.codex-workbench/config.json','{"semantic":false,"memory":false,"judge":false}');
+ const root=await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/codex-audit-restore-');t.after(()=>rm(root,{recursive:true,force:true}));await mkdir(root+'/.codex-workbench');await writeFile(root+'/.codex-workbench/config.json','{"semantic":false,"memory":false,"judge":false}');
  await withSession(root,'recovered',s=>{s.lastPrompt='stale fallback prompt';s.nativeEvents=[{type:'user/message',seq:1,time:1,data:{id:'real-turn',source:{kind:'user'},content:[{type:'text',text:'Actual current Codex task evidence'}]}}];});
  const session=await (await originalHost(root)).loadSession('recovered');assert.equal(session.deriveMessages().at(-1).content[0].text,'Actual current Codex task evidence');
 });
@@ -54,7 +56,7 @@ test('Judge status remains inspectable when inference is disabled',async t=>{
 });
 
 test('a broken external renderer falls back to the original bundled Markdown renderer',async t=>{
- const root=await mkdtemp('/private/tmp/codex-renderer-fallback-');t.after(()=>rm(root,{recursive:true,force:true}));
+ const root=await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/codex-renderer-fallback-');t.after(()=>rm(root,{recursive:true,force:true}));
  await mkdir(root+'/broken-engine');await writeFile(root+'/broken-engine/index.mjs',"import './missing-renderer.mjs';\n");await writeFile(root+'/broken-engine/format.mjs','export const unused = true;');
  await mkdir(root+'/.kilocode/memory',{recursive:true});await writeFile(root+'/.kilocode/memory/INDEX.md','# Shared fixture\n\n**Formatted project memory**\n');await writeFile(root+'/.kilocode/memory/changelog.md','# Changes\n');
  const {loadMemoryEngine}=await import('../vendor/memory/memory.mjs');const engine=await loadMemoryEngine({engineRoot:root+'/broken-engine'});

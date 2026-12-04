@@ -1,3 +1,5 @@
+import { tmpdir as portableTmpdir } from 'node:os';
+import { realpathSync as resolveTestTmpdir } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
@@ -6,7 +8,7 @@ import { stageHtmlMemory, activateHtmlMemory, updateHtmlMemory, rollbackHtmlMemo
 import { readHtmlSnapshot } from '../vendor/memory/html-memory.mjs';
 
 test('original shared-memory lifecycle stages, activates, rejects stale writes and exports recovery before rollback', async t => {
-  const project = await mkdtemp('/private/tmp/codex-memory-lifecycle-');
+  const project = await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/codex-memory-lifecycle-');
   t.after(() => rm(project,{recursive:true,force:true}));
   const dir = join(project,'.kilocode/memory');await mkdir(dir,{recursive:true});
   const original = '# Shared fixture\n\nThe Codex, DSH and Kilo project record remains shared.\n';
@@ -33,7 +35,7 @@ test('original shared-memory lifecycle stages, activates, rejects stale writes a
 test('shared reminders preserve DSH and Codex attribution and resolve through the same authority', async t => {
   const { recordMemoryEvent } = await import('../vendor/reminders/project-store.mjs');
   const { reminders, memory } = await import('../src/engines.mjs');
-  const project = await mkdtemp('/private/tmp/codex-cross-app-reminders-');
+  const project = await mkdtemp(resolveTestTmpdir(portableTmpdir()) + '/codex-cross-app-reminders-');
   t.after(() => rm(project,{recursive:true,force:true}));
   const dir = join(project,'.kilocode/memory');await mkdir(dir,{recursive:true});
   await writeFile(join(dir,'INDEX.md'),'# Shared fixture\n');
