@@ -251,9 +251,9 @@
       "source": "packages/dsh-workspace-index/index.mjs",
       "mode": "adapter",
       "sourceSha256": "3d539a7985a7b1a6ad3c76eac2e1a0de1c418f9260dfe91003dd8bca97c37eaa",
-      "portedSha256": "7ee41a45b3eb49e6754823a262963000af26c707937ae3a0df30d828da5ced36",
-      "reviewNote": "Reviewed maintained Codex lifecycle source and restored request-abort isolation, autoWatch control, explicit unwatch persistence and disposal guards without changing DSH canonical sources.",
-      "adaptationReason": "Codex vendored schema and host protocol replace DSH transport; exclude .codex-workbench runtime artifacts and preserve unchanged index files/timestamps. Retain maintained lifecycle fixes: automatic builds honor autoWatch, explicit unwatch records autoPaused before first watcher, automatic builds detach request aborts while cleanup owns their cancellation, and disposed hosts never restart builds."
+      "portedSha256": "1415fd3e9776a6e10a71acab6238def3185f3fdd241616d5731f1d578f90815c",
+      "reviewNote": "Reviewed maintained embedding update; cache and scheduler are Codex-owned src module with relative import adaptation; preserve public mirrors and existing cleanup fixes.",
+      "adaptationReason": "Codex vendored schema and host protocol replace DSH transport; exclude .codex-workbench runtime artifacts and preserve unchanged index files/timestamps. Retain maintained lifecycle fixes: automatic builds honor autoWatch, explicit unwatch records autoPaused before first watcher, automatic builds detach request aborts while cleanup owns their cancellation, and disposed hosts never restart builds. Codex-owned src/embedding-runtime.mjs supplies durable vector reuse and battery-aware scheduling; validated status metadata and coalesced drift checks are retained."
     },
     {
       "file": "semantic/embedding.mjs",

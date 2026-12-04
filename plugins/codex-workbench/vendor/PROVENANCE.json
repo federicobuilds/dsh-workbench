@@ -294,7 +294,7 @@
       "file": "semantic/index.mjs",
       "source": "packages/dsh-workspace-index/index.mjs",
       "sourceSha256": "3d539a7985a7b1a6ad3c76eac2e1a0de1c418f9260dfe91003dd8bca97c37eaa",
-      "sha256": "7ee41a45b3eb49e6754823a262963000af26c707937ae3a0df30d828da5ced36",
+      "sha256": "1415fd3e9776a6e10a71acab6238def3185f3fdd241616d5731f1d578f90815c",
       "modified": true,
       "change": "Codex transport/schema imports and runtime-artifact exclusions; preserve unchanged indexes without replacing their file or timestamp, while changed-source rebuilds and the original watcher lifecycle remain enabled."
     },

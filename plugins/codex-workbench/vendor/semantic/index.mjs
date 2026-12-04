@@ -15,6 +15,7 @@ import {
 } from './embedding.mjs';
 
 import { hostProtocol } from '../../src/host-protocol.mjs';
+import { createEmbeddingRuntime } from '../../src/embedding-runtime.mjs';
 const protocol = hostProtocol;
 const TYPERT = null;
 
@@ -391,7 +392,7 @@ async function createWorkspaceFs(ctx, realRoot, signal) {
     }
 
     if (st.isDirectory()) return { type: 'directory', size: st.size };
-    if (st.isFile()) return { type: 'file', size: st.size };
+    if (st.isFile()) return { type: 'file', size: st.size, version: `${st.dev}:${st.ino}:${st.size}:${st.mtimeMs}:${st.ctimeMs}` };
     return { type: 'other', size: 0 };
   }
 
@@ -520,7 +521,7 @@ async function walkWorkspaceFiles(ctx, realRoot, { maxFiles, maxFileBytes, signa
         if (matcher.isIgnored(relPosix, false)) continue;
         if (!isAllowedTextFileName(entryName)) continue;
         if (info.size === 0 || info.size > maxFileBytes) continue;
-        out.push({ abs: fullAbs, rel: relPosix, size: info.size });
+        out.push({ abs: fullAbs, rel: relPosix, size: info.size, version: info.version });
       }
     }
   }
@@ -688,6 +689,31 @@ export function apply(ctx, config = {}) {
     dimensions,
     normalization: INDEX_DEFAULTS.normalization,
   });
+  const embeddings = createEmbeddingRuntime({
+    baseURL: embeddingBaseURL, model, dimensions, fetchImpl,
+    // Custom transports are used by fixtures; never poison production vectors
+    // with synthetic responses unless the caller supplies its own cache path.
+    cacheDir: cfg.vectorCache === false ? null : cfg.vectorCacheDir ?? (cfg.fetch ? null : join(indexRoot, 'vectors')),
+    maxCacheBytes: cfg.vectorCacheBytes,
+  });
+  const statusCache = new Map(), driftChecks = new Map();
+  const metrics = { statusValidations: 0, driftScans: 0, metadataReuses: 0, builds: 0 };
+
+  async function indexSummary(indexPath, root) {
+    let signature;
+    try { const s = await lstat(indexPath, { bigint: true }); signature = `${s.dev}:${s.ino}:${s.size}:${s.mtimeNs}:${s.ctimeNs}`; }
+    catch (e) { if (e.code !== 'ENOENT') throw e; signature = 'missing'; }
+    const cached = statusCache.get(root);
+    if (cached?.signature === signature) return cached.promise;
+    const promise = (async () => {
+      metrics.statusValidations++;
+      const loaded = await loadIndexState(indexPath, root);
+      // Retain validated publication metadata, not a second copy of vectors.
+      return loaded.error ? loaded : { header: loaded.header, count: loaded.entries.length, fileCount: loaded.byPath.size };
+    })();
+    statusCache.set(root, { signature, promise });
+    try { return await promise; } catch (e) { statusCache.delete(root); throw e; }
+  }
 
   // Per-root watch + dirty tracking state.
   const watcherStates = new Map();
@@ -704,7 +730,7 @@ export function apply(ctx, config = {}) {
     // Background work belongs to the index lifecycle, not the short-lived
     // chat/tool request that discovered the workspace. Expiring that request
     // discarded all unpublished vectors and caused the next step to repeat them.
-    return buildIndex({ action: 'build', watch: autoWatch, root }, { ...exec, signal: controller.signal })
+    return buildIndex({ action: 'build', watch: autoWatch, root }, { ...exec, background: true, signal: controller.signal })
       .finally(() => { if (automaticBuilds.get(root) === controller) automaticBuilds.delete(root); });
   }
 
@@ -745,6 +771,12 @@ export function apply(ctx, config = {}) {
     }
     const cleanRel = toPosix(String(relPath || '.')).replace(/^\/+|\/+$/g, '');
     if (cleanRel && cleanRel !== '.') {
+      // The walker excludes hidden directories. Their memory/runtime writes
+      // must not trigger a full scan of the visible workspace on every tool.
+      const parts = cleanRel.split('/');
+      if (parts.slice(0, -1).some(part => part.startsWith('.'))) return;
+      if (parts.at(-1).startsWith('.') && !['.gitignore', '.kilocodeignore'].includes(parts.at(-1)) &&
+          !isAllowedTextFileName(parts.at(-1))) return;
       if (state.matcher?.isIgnored(cleanRel, false) || state.matcher?.isIgnored(cleanRel, true)) {
         return;
       }
@@ -850,6 +882,7 @@ export function apply(ctx, config = {}) {
 
   /** Detect workspace drift against the stored index manifest (handles edits even before OS watch events arrive). */
   async function detectFilesystemDrift(realRoot, header, maxFilesCap, signal) {
+    metrics.driftScans++;
     if (!header || !header.files || typeof header.files !== 'object') {
       return { drifted: true, changedPaths: [] };
     }
@@ -870,6 +903,7 @@ export function apply(ctx, config = {}) {
         changedPaths.push(f.rel);
         continue;
       }
+      if (prevMeta.version && prevMeta.version === f.version) { metrics.metadataReuses++; continue; }
       const buf = await wsFs.readFileBytesBounded(f.abs, maxFileBytes);
       if (!buf) {
         changedPaths.push(f.rel);
@@ -943,12 +977,12 @@ export function apply(ctx, config = {}) {
     if (!resolved.ok) return resolved.error;
     const { realRoot } = resolved;
     const indexPath = indexPathFor(indexRoot, realRoot);
-    const loaded = await loadIndexState(indexPath, realRoot);
+    const loaded = await indexSummary(indexPath, realRoot);
     if (loaded.error) return { status: 'error', reason: loaded.error, action: 'rebuild', root: realRoot };
-    const { header, entries, byPath } = loaded;
+    const { header, count, fileCount: summaryFiles } = loaded;
     const wState = watcherStates.get(realRoot);
 
-    if (!header && entries.length === 0) {
+    if (!header && count === 0) {
       return {
         status: 'ok',
         root: realRoot,
@@ -971,8 +1005,8 @@ export function apply(ctx, config = {}) {
       };
     }
 
-    const storedFingerprint = header?.modelFingerprint ?? entries[0]?.modelFingerprint ?? null;
-    const storedChunker = header?.chunkerVersion ?? entries[0]?.chunkerVersion ?? null;
+    const storedFingerprint = header?.modelFingerprint ?? null;
+    const storedChunker = header?.chunkerVersion ?? null;
     const fingerprintMismatch =
       storedFingerprint !== currentModelFingerprint || storedChunker !== CHUNKER_VERSION;
 
@@ -980,7 +1014,11 @@ export function apply(ctx, config = {}) {
     let dirtyPaths = wState ? [...wState.dirtyPaths] : [];
 
     if (!isDirty && header?.files && (!wState?.watching || !wState.driftCheckedAt || Date.now() - wState.driftCheckedAt >= 30000)) {
-      const drift = await detectFilesystemDrift(realRoot, header, defaultMaxFiles, exec?.signal);
+      if (!driftChecks.has(realRoot)) {
+        const check = detectFilesystemDrift(realRoot, header, defaultMaxFiles, exec?.signal).finally(() => driftChecks.delete(realRoot));
+        driftChecks.set(realRoot, check);
+      }
+      const drift = await driftChecks.get(realRoot);
       if (wState) wState.driftCheckedAt = Date.now();
       if (drift.drifted) {
         isDirty = true;
@@ -989,8 +1027,8 @@ export function apply(ctx, config = {}) {
       }
     }
 
-    const fileCount = Number.isInteger(header?.fileCount) ? header.fileCount : byPath.size;
-    const chunkCount = entries.length;
+    const fileCount = Number.isInteger(header?.fileCount) ? header.fileCount : summaryFiles;
+    const chunkCount = count;
 
     return {
       status: 'ok',
@@ -999,6 +1037,9 @@ export function apply(ctx, config = {}) {
       indexPath,
       files: fileCount,
       chunks: chunkCount,
+      building: builds.has(realRoot),
+      progress: builds.get(realRoot)?.progress ?? null,
+      efficiency: { ...metrics, embeddings: { ...embeddings.stats }, scheduler: { ...embeddings.scheduler.stats } },
       stale: isDirty || fingerprintMismatch,
       dirty: isDirty,
       dirtyPaths: dirtyPaths.slice(0, 50),
@@ -1045,6 +1086,7 @@ export function apply(ctx, config = {}) {
     }
 
     const buildVersion = watcherStates.get(realRoot)?.changeVersion ?? 0;
+    metrics.builds++;
 
     const indexPath = indexPathFor(indexRoot, realRoot);
     const loaded = await loadIndexState(indexPath, realRoot);
@@ -1073,6 +1115,16 @@ export function apply(ctx, config = {}) {
       if (progress) progress.processedFiles++;
       if (exec?.signal?.aborted) {
         return { status: 'error', reason: 'canceled', indexed: 0 };
+      }
+      const metadata = prev.header?.files?.[f.rel], unchangedEntries = prev.byPath.get(f.rel) ?? [];
+      if (metadata?.version && metadata.version === f.version &&
+          prev.header.modelFingerprint === currentModelFingerprint && prev.header.chunkerVersion === CHUNKER_VERSION &&
+          unchangedEntries.every(e => isValidVector(e.vector, dimensions))) {
+        const records = unchangedEntries.map(e => ({ type: 'chunk', p: e.path, sl: e.startLine, el: e.endLine,
+          k: e.kind, h: e.sha256, mf: currentModelFingerprint, cv: CHUNKER_VERSION, v: e.vector }));
+        seenPaths.add(f.rel); reusedRecordsByFile.set(f.rel, records);
+        fileManifest[f.rel] = metadata; reusedFiles++; reusedChunks += records.length; metrics.metadataReuses++;
+        continue;
       }
       const buf = await wsFs.readFileBytesBounded(f.abs, maxFileBytes);
       if (!buf || !isProbablyText(buf)) continue;
@@ -1119,14 +1171,14 @@ export function apply(ctx, config = {}) {
           v: e.vector,
         }));
         reusedRecordsByFile.set(f.rel, records);
-        fileManifest[f.rel] = { sha256, chunks: records.length };
+        fileManifest[f.rel] = { sha256, chunks: records.length, version: f.version };
         reusedFiles++;
         reusedChunks += records.length;
         continue;
       }
 
       const fileChunks = chunkText(text, chunkChars, { filePath: f.rel, maxBytes: chunkChars });
-      fileManifest[f.rel] = { sha256, chunks: fileChunks.length };
+      fileManifest[f.rel] = { sha256, chunks: fileChunks.length, version: f.version };
       embeddedFiles++;
       for (const c of fileChunks) {
         pendingChunks.push({
@@ -1152,14 +1204,15 @@ export function apply(ctx, config = {}) {
 
     const newRecordsByFile = new Map();
     if (progress) progress.totalChunks = pendingChunks.length;
-    for (let i = 0; i < pendingChunks.length; i += EMBED_BATCH) {
+    const batchSize = exec?.background ? 8 : EMBED_BATCH;
+    for (let i = 0; i < pendingChunks.length; i += batchSize) {
       if (exec?.signal?.aborted) {
         return { status: 'error', reason: 'canceled', indexed: embeddedChunks };
       }
-      const batch = pendingChunks.slice(i, i + EMBED_BATCH);
-      const vectors = await embedTexts(
+      const batch = pendingChunks.slice(i, i + batchSize);
+      const vectors = await embeddings.embed(
         batch.map(c => c.text),
-        { baseURL: embeddingBaseURL, model, dimensions, fetchImpl, signal: exec?.signal },
+        { background: Boolean(exec?.background), signal: exec?.signal },
       );
       for (let j = 0; j < batch.length; j++) {
         const c = batch[j];
@@ -1356,13 +1409,7 @@ export function apply(ctx, config = {}) {
       };
     }
 
-    const [qvec] = await embedTexts([args.query], {
-      baseURL: embeddingBaseURL,
-      model,
-      dimensions,
-      fetchImpl,
-      signal: exec?.signal,
-    });
+    const [qvec] = await embeddings.embed([args.query], { signal: exec?.signal });
     const results = search(qvec, entries, topK).map(r => ({
       path: r.entry.path,
       startLine: r.entry.startLine,
@@ -1371,12 +1418,13 @@ export function apply(ctx, config = {}) {
       score: Number(r.score.toFixed(4)),
     }));
     const wState = watcherStates.get(realRoot);
+    const freshness = await getIndexStatus(args, exec);
     return {
       status: 'ok',
       root: realRoot,
       query: args.query,
       results,
-      stale: Boolean(wState?.dirty),
+      stale: freshness.status !== 'ok' || freshness.stale || Boolean(wState?.dirty),
       modelFingerprint: storedFingerprint ?? currentModelFingerprint,
       note: 'references only; read files with the read tool',
     };
@@ -1540,6 +1588,8 @@ export function apply(ctx, config = {}) {
       stopWatcher(root);
     }
     watcherStates.clear();
+    embeddings.close();
+    statusCache.clear();
     try { d1(); } catch { /* ignore */ }
     try { d2(); } catch { /* ignore */ }
     try { d3(); } catch { /* ignore */ }

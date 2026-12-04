@@ -1,5 +1,9 @@
 # Codex Workbench
 
+Embedding efficiency: the Codex-owned `src/embedding-runtime.mjs` retains completed batches in a local SQLite WAL cache, keyed by content hash and embedding identity. It stores vectors and hashes, without source text or paths. The default logical budget is 128 MiB; SQLite/WAL overhead is additional. Invalid entries are recomputed, and cache failure falls back to normal inference with diagnostics. Status retains validated publication metadata and coalesces drift checks.
+
+Background inference uses eight-chunk batches with target duty ratios of 15% on macOS battery power and 50% on AC. Other platforms use the AC policy. Cooldown is capped at 30 seconds; interactive search takes priority and bypasses it. Power is checked on demand with a 60-second cache. These scheduling targets are not CPU or energy caps. Mandatory memory capture stays independent; production battery improvement remains unmeasured.
+
 Completed-source recovery supplements Stop. Fresh hooks register actual Codex
 transcript locators; the local completion service discovers completed revisions
 and finishes memory saves while the originating chat is idle. A tool-disabled,
