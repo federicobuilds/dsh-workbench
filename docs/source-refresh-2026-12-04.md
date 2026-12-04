@@ -9,3 +9,5 @@ Exact shared engines are refreshed with `npm run sync:engines`; `npm run sync:ch
 Keep the maintained local source and this distribution aligned when changing a plugin. Preserve documented public sanitization and host-specific adaptation. MCP Toolbox has its own per-file source-sync manifest and optional local source-root check. There is no scheduled sync job.
 
 Publishing these sources does not alter installed DSH/Codex profiles or user data. Fresh-install runtime acceptance remains distinct from portable builds and fixture tests.
+
+Native hook discovery requires the Codex CLI. CI installs the tested version `0.173.0-alpha.4.1` explicitly on both supported platforms; it does not skip native discovery when the executable is absent.

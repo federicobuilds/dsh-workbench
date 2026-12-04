@@ -33,6 +33,7 @@ jobs:
       - run: npm run sync:check
       - run: npm ci --ignore-scripts --prefix plugins/codex-workbench
       - run: npm run build:codex
+      - run: npm install --global --ignore-scripts @openai/codex@0.173.0-alpha.4.1
       - run: npm run test:codex
         env:
           DSH_SDK_ROOT: ${{ github.workspace }}
