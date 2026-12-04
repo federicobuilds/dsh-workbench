@@ -28,3 +28,11 @@ jobs:
           DSH_SDK_ROOT: ${{ github.workspace }}
       - run: python -m pip install -r packages/dsh-judge/requirements.txt
       - run: python -m unittest discover -s packages/dsh-judge -p bridge_test.py
+
+      - run: npm run test:sync
+      - run: npm run sync:check
+      - run: npm ci --ignore-scripts --prefix plugins/codex-workbench
+      - run: npm run build:codex
+      - run: npm run test:codex
+        env:
+          DSH_SDK_ROOT: ${{ github.workspace }}

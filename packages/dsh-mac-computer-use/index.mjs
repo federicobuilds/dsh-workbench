@@ -1,7 +1,7 @@
-import { ownerToolRefusal } from './policy.mjs'
+import { createComputerUsePolicy } from './policy.mjs'
 
 export const name = 'dsh-mac-computer-use'
-export const inject = ['systemPrompt', 'tools', 'agents']
+export const inject = ['systemPrompt', 'tools', 'agents', 'sandboxPolicy']
 
 const guidance = `## Working in macOS apps
 
@@ -19,8 +19,9 @@ Use the DSH Computer Use provider when the user asks you to work in a Mac app th
 - **Video editing:** Identify the project, timeline, tracks, selection and timecode. Check snapping, linked media and ripple behavior when relevant. Prefer accessible transport and inspector controls. Refresh the window screenshot after timeline zoom or layout changes. Make one edit at a time and verify its boundary or timecode before proceeding. Confirm export range, format and destination, then observe completion.`
 
 export function apply(ctx) {
-  ctx.tools.guard(exec => ownerToolRefusal(exec, ctx.agents))
-  ctx.provide('workbenchCuaPolicy', true)
+  const policy = createComputerUsePolicy(ctx.agents, ctx.sandboxPolicy)
+  ctx.tools.guard(exec => policy.refuse(exec))
+  ctx.provide('workbenchCuaPolicy', policy)
 
   ctx.systemPrompt.section({
     name: 'computer-use:mac-workflows',

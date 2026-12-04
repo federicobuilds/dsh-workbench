@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { resolveJudge } from './judge-config.mjs';
-import { parseDispatchBrief, checkJudge, TIER_SEATS, WORKER_FAMILIES } from './policy.mjs';
+import { parseDispatchBrief, RISK_RANK, TIER_SEATS, WORKER_FAMILIES, DISPATCH_BRIEF_SCHEMA } from './policy.mjs';
 
 export const name = 'dsh-judge-integration';
 export const inject = ['tools'];
@@ -159,9 +159,10 @@ export function createJudgeClient({ transport = liveTransport, authorizeOperatio
   if (typeof transport !== 'function' || typeof authorizeOperation !== 'function'
     || (timeoutMs !== undefined && (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 80000))) throw new Error('invalid-client-options');
   return Object.freeze({ readyStatus, async decide(args, { signal, reviewHistory } = {}) {
-    let brief, selected, h;
+    let brief, selected, h, contacted = false;
     const refused = (reason, details = {}) => freeze({ schema: 'dsh.judge-decision/v1', status: 'refused', reason,
-      unavailable: true, requiredDecisionSatisfied: false, permissionGranted: false, delegationImplemented: false, ...details });
+      unavailable: true, responded: false, actor: 'dsh-validator',
+      ...(selected ? { judge: selected.id, model: selected.env.JUDGE_MODEL } : {}), requiredDecisionSatisfied: false, permissionGranted: false, delegationImplemented: false, ...details });
     try { brief = input(args); h = history(reviewHistory); selected = binding(args.family); }
     catch { return refused('invalid-input-or-binding'); }
     const controller = new AbortController();
@@ -177,34 +178,39 @@ export function createJudgeClient({ transport = liveTransport, authorizeOperatio
     try {
       controller.signal.throwIfAborted();
       const approved = await Promise.race([Promise.resolve().then(() => authorizeOperation(scope, controller.signal)), canceled]);
-      if (approved !== true) return refused('operation-not-approved');
+      if (approved !== true) return refused('operation-not-approved', { actor: 'dsh-policy' });
       controller.signal.throwIfAborted();
       const isAuditor = TIER_SEATS[args.seat]?.[0] === 'auditor-tier';
       const qset = isAuditor ? AUDIT_QUESTIONS : QUESTIONS;
-      const body = { state: isAuditor ? { scope: brief } : { brief }, model: selected.env.JUDGE_MODEL, questions: qset };
+      const { objective, scope: workScope, acceptance, changes, constraints, remaining_work } = brief;
+      const work = { objective, scope: workScope, acceptance, changes,
+        ...(constraints ? { constraints } : {}), ...(remaining_work ? { remaining_work } : {}) };
+      const body = { state: isAuditor ? { scope: work } : { brief: work }, model: selected.env.JUDGE_MODEL, questions: qset };
+      contacted = true;
       const wire = await Promise.race([Promise.resolve().then(() => transport({ selected, body, signal: controller.signal })), canceled]);
       controller.signal.throwIfAborted();
-      if (!plain(wire) || wire.model !== body.model || !plain(wire.answers)) return refused('invalid-output-or-model');
+      const responseFailure = () => refused('invalid-output-or-model', { actor: 'judge-adapter', responded: true });
+      if (!plain(wire) || wire.model !== body.model || !plain(wire.answers)) return responseFailure();
+      if (Object.keys(wire.answers).length !== Object.keys(qset).length
+        || !Object.keys(qset).every(key => Object.hasOwn(wire.answers, key))) return responseFailure();
       let result;
-      if (isAuditor && Object.keys(AUDIT_QUESTIONS).every(k => Object.hasOwn(wire.answers, k)) && Object.keys(wire.answers).length === Object.keys(AUDIT_QUESTIONS).length) {
-        result = composeAuditor(wire.answers, brief);
-      } else if (Object.keys(QUESTIONS).every(k => Object.hasOwn(wire.answers, k)) && Object.keys(wire.answers).length === Object.keys(QUESTIONS).length) {
-        result = compose(wire.answers, h);
-        if (isAuditor) result = { ...result, tier: result.tier === 'max' ? 'hard' : 'easy' };
-      } else {
-        return refused('invalid-output-or-model');
-      }
-      const decisionFacts = { judge: selected.id, unit: brief.unit, tier: result.tier, risk: result.risk, declaredRisk: brief.risk,
+      try { result = isAuditor ? composeAuditor(wire.answers, brief) : compose(wire.answers, h); }
+      catch { return responseFailure(); }
+      const decisionFacts = { judge: selected.id, model: body.model, responded: true, unavailable: false, actor: 'dsh-policy',
+        unit: brief.unit, tier: result.tier, risk: result.risk, declaredRisk: brief.risk,
         ...(args.seat ? { seat: args.seat, requestedTier: TIER_SEATS[args.seat][1] } : {}) };
-      if (!ALL_TIERS.includes(result.tier) || !RISK.includes(result.risk)) return refused('unknown-decision', decisionFacts);
-      if (args.seat) {
-        try { checkJudge({ raw: args.brief, brief, seat: args.seat, judge: result }); }
-        catch { return refused('required-tier-or-risk-mismatch', decisionFacts); }
+      const seatBinding = TIER_SEATS[args.seat];
+      if (!RISK.includes(result.risk)) return refused('uncertain-risk', decisionFacts);
+      if (!ALL_TIERS.includes(result.tier)) return refused('unknown-decision', decisionFacts);
+      if (seatBinding?.[0] === 'tier' && RISK_RANK[result.risk] > RISK_RANK[brief.risk]) {
+        return refused('declared-risk-too-low', decisionFacts);
       }
-      return freeze({ schema: 'dsh.judge-decision/v1', status: 'decision', ...scope, seat: args.seat ?? null,
+      if (seatBinding && result.tier !== seatBinding[1]) return refused('tier-mismatch', decisionFacts);
+      return freeze({ schema: 'dsh.judge-decision/v1', status: 'decision', ...scope, ...decisionFacts, actor: 'judge-model', seat: args.seat ?? null,
         ...result, declaredRisk: brief.risk, reviewHistoryDigest: hash(h), requiredDecisionSatisfied: !!args.seat,
         permissionGranted: false, delegationImplemented: false });
-    } catch { return refused(controller.signal.aborted ? 'timeout-or-canceled' : 'outage-or-invalid-output'); }
+    } catch { return refused(controller.signal.aborted ? 'timeout-or-canceled' : 'outage-or-invalid-output',
+      { actor: contacted ? 'judge-adapter' : 'dsh-policy' }); }
     finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); controller.signal.removeEventListener('abort', rejectAbort); }
   } });
 }
@@ -213,7 +219,7 @@ export function toolDefinition(client = createJudgeClient()) {
     name: 'dsh_judge', description: 'Get configured-not-probed judge readiness or canonical risk/tier evidence. Never grants human permission, route waivers, or delegation.',
     parameters: { type: 'object', additionalProperties: false, required: ['action', 'family'], properties: {
       action: { type: 'string', enum: ['ready-status', 'dispatch'] }, family: { type: 'string', enum: MODES },
-      brief: { type: 'string', maxLength: 12000 }, seat: { type: 'string' },
+      brief: DISPATCH_BRIEF_SCHEMA, seat: { type: 'string' },
     } },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value) }] },
     async execute(args, toolContext) {

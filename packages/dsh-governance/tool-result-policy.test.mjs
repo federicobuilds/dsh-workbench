@@ -95,7 +95,7 @@ test('execution adapter denies ambiguous protected commands before invoking the 
   const guards = [], handlers = new Map();
   let shellCalls = 0;
   const tool = { name: 'bash', output: { schema: { type: 'object' }, render: () => [{ type: 'text', text: 'ok' }] }, execute: async () => { shellCalls++; return {}; } };
-  const tools = { register: () => () => {}, guard: fn => { guards.push(fn); return () => {}; }, checkGuards: call => guards.map(guard => guard(call)).find(Boolean) };
+  const tools = { register: () => () => {}, guard: fn => { guards.push(fn); return () => {}; }, checkGuards: call => { const denial = guards.map(guard => guard(call)).find(Boolean); return typeof denial === 'string' ? { reason: denial } : denial; } };
   const ctx = { tools, get: name => name === 'tools' ? tools : undefined, on: (name, fn) => { handlers.set(name, fn); return () => {}; }, waterfall: async (...args) => args.at(-1)() };
   await applyGates(ctx);
   const pipeline = new ToolExecutionPipeline(ctx, { get: () => tool });

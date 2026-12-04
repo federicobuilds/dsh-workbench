@@ -1,0 +1,237 @@
+{
+  "date": "2026-12-04",
+  "scope": "DSH packages only. Local source comparison and release preparation, without modifying the running profile.",
+  "sourcePolicy": "Maintained development roots take priority over installed copies. Installed dependency targets supply bundles without a maintained development root. Version and byte differences are evidence; mtimes are not used to select a source.",
+  "packages": [
+    {
+      "package": "dsh-appshots",
+      "source": "desktop-profile/rc3-packages/@dsh-workbench/dsh-appshots",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-artifact-library",
+      "source": "desktop-profile/rc3-packages/@dsh-workbench/dsh-artifact-library",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-chat-search",
+      "source": "maintained/default-workspace/dsh-chat-search",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-credential-router",
+      "source": "maintained/default-workspace/dsh-credential-router",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-governance",
+      "source": "maintained/dsh-plugins/dsh-governance",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-judge",
+      "source": "maintained/dsh-plugins/dsh-judge",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-mac-computer-use",
+      "source": "maintained/dsh-plugins/dsh-mac-computer-use",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-mac-video-use",
+      "source": "maintained/dsh-plugins/dsh-mac-video-use",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-maps",
+      "source": "desktop-profile/rc3-packages/@dsh-workbench/dsh-maps",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-mcp-gate",
+      "source": "maintained/default-workspace/dsh-mcp-gate",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-memory-reminders",
+      "source": "desktop-profile/rc3-packages/@dsh-workbench/dsh-memory-reminders",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-memory-viewer",
+      "source": "maintained/default-workspace/dsh-memory-viewer",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-message-edit",
+      "source": "maintained/default-workspace/dsh-message-edit",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-prompt-enhancer",
+      "source": "maintained/default-workspace/dsh-prompt-enhancer",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-role-presets",
+      "source": "maintained/dsh-plugins/dsh-role-presets",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-search-guard",
+      "source": "maintained/default-workspace/dsh-search-guard",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-secret-redactor",
+      "source": "maintained/default-workspace/dsh-secret-redactor",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-session-controls",
+      "source": "maintained/dsh-plugins/dsh-session-controls",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-session-tools",
+      "source": "maintained/default-workspace/dsh-session-tools",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-shared-memory",
+      "source": "desktop-profile/rc3-packages/@dsh-workbench/dsh-shared-memory",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-side-chats",
+      "source": "desktop-profile/rc3-packages/@dsh-workbench/dsh-side-chats",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-skill-mcp-router",
+      "source": "maintained/default-workspace/dsh-skill-mcp-router",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-storage-guard",
+      "source": "maintained/default-workspace/dsh-storage-guard",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-task-organization",
+      "source": "desktop-profile/rc3-packages/@dsh-workbench/dsh-task-organization",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-task-progress",
+      "source": "maintained/default-workspace/dsh-task-progress",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-verification-ledger",
+      "source": "maintained/default-workspace/dsh-verification-ledger",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-workspace-index",
+      "source": "maintained/dsh-plugins/dsh-workspace-index",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-workspace-placement",
+      "source": "maintained/dsh-plugins/dsh-workspace-placement",
+      "policy": "Maintain public portability, public defaults and public-ahead fixes; integrate reviewed functional source changes."
+    },
+    {
+      "package": "dsh-chat-folders",
+      "source": "desktop-profile/rc3-packages/@dsh-workbench/dsh-chat-folders",
+      "policy": "New sanitized public export; migratedFolders contains no legacy workspace, chat or topic records."
+    }
+  ],
+  "integratedFeatures": [
+    "Structured worker dispatch briefs, actor/backend reporting, bounded human override quota and Advanced Max handoff.",
+    "Shared role-model state tracking and configured local coordinator support, with preserved public model-setting refresh and catalog alias compatibility.",
+    "Workbench role preset composition with native stock capabilities and portable skill discovery.",
+    "Mac computer-use policy for owned writable workers only when an adapted provider is attached.",
+    "Session status includes judge backend, model, actor, call and approval metadata.",
+    "Prompt enhancer session-ID transport for unsent drafts and clearer control labels, retaining owner checks and generic provider errors.",
+    "Side-chat context-menu registration leaves selection gestures available for native quote.",
+    "Skill routing preserves the selected track and records backend/track metadata.",
+    "Progress accessibility value is numeric before an estimate exists.",
+    "Chat folders and read-only archived history, with cancellation of a stalled native initial history load."
+  ],
+  "preservedPublicDifferences": [
+    {
+      "package": "dsh-judge",
+      "reason": "Public and active runtime v1.0.2 have task-organization/memory-reminder operations, local fallback and centralized advisory decision logging missing from maintained v1.0.1. Preserve the public implementation and tests."
+    },
+    {
+      "package": "dsh-workspace-index",
+      "reason": "Retain external embedding consent, HTTPS and endpoint validation, redirect refusal, integer vector-index checks and optional normalization."
+    },
+    {
+      "package": "dsh-chat-search",
+      "reason": "Retain public separate-server setup, executable/path validation and bounded refresh timeout."
+    },
+    {
+      "package": "dsh-governance",
+      "reason": "Retain example roster, portable imports and temporary paths, catalog aliases and pre-step application of changed model settings. Do not export private assignments, roster, role resources, prompts or skill paths."
+    },
+    {
+      "package": "dsh-message-edit",
+      "reason": "Retain vendored licensed native UI, portable persistence-reader and build inputs; exclude app.asar-only reader, session-repair scripts, legacy bundles, local reports and metadata."
+    },
+    {
+      "package": "dsh-prompt-enhancer",
+      "reason": "Retain owner-only authorization and generic errors rather than exposing raw provider failure text."
+    },
+    {
+      "package": "dsh-memory-viewer and standalone policy bundles",
+      "reason": "Retain public governance reexports and public package ownership instead of copying duplicate implementations with private source imports."
+    },
+    {
+      "package": "dsh-mac-video-use",
+      "reason": "Retain public prompt ordering after computer-use guidance."
+    },
+    {
+      "package": "dsh-role-presets",
+      "reason": "Retain public example preset data, validation, relative skill roots and license material. Add portable workbench composition only."
+    }
+  ],
+  "activeVersusMaintainedConflicts": [
+    {
+      "package": "dsh-governance",
+      "resolution": "Maintained source selected for behavior. Active profile assignments, private roster, provider-policy exceptions and divergent test fixtures are not exported."
+    },
+    {
+      "package": "dsh-judge",
+      "resolution": "Retain public/active v1.0.2 because maintained v1.0.1 omits already released capabilities."
+    },
+    {
+      "package": "dsh-session-tools and dsh-workspace-placement",
+      "resolution": "Maintained development source selected; installed-only workspace-move UI/storage changes are not silently promoted."
+    }
+  ],
+  "compatibility": {
+    "dshRuntime": "0.2.2-rc.3",
+    "vendoredMessageEditBuild": "Retains existing rc.1 build dependencies and upstream attribution; runtime metadata targets rc.3."
+  },
+  "excluded": "Private rosters, actual endpoints or credentials, embedded migration records, sessions, memory, runtime databases, backups, duplicate conflict files, virtualenvs and node_modules.",
+  "validation": {
+    "privacy": "Passed: 690 source files including Codex distribution.",
+    "chatFoldersAndMac": "Passed: 5 tests.",
+    "focusedFunctional": "All existing DSH suites passed: 374 tests; two optional live Ollama tests skipped. Seven existing plugins have no dedicated suite and retain source/import/install smoke coverage only.",
+    "liveDSH": "Not exercised; no running desktop/profile changes.",
+    "codex": "151 passed, four optional skips; full portable build passed.",
+    "smoke": "29 archives installed/imported; repeat install and rollback guards passed.",
+    "sharedEngines": "15 safety/regression tests passed; 60 provenance mappings checked.",
+    "marketplace": "prepare-only staged version 0.2.0 in a temporary marketplace; no live installation changed."
+  },
+  "integrationCorrections": [
+    "Use rc.3 subagents.prompt fields after full schema test rejected removed parentSessionId/mode fields.",
+    "Native guard fixture now models SDK denial conversion; auditor refusal expectation follows maintained reason.",
+    "UI fixture uses fileURLToPath so checkout paths with spaces work.",
+    "Current Codex hook installation supports macOS/Linux POSIX shells; Windows install is explicitly refused."
+  ]
+}

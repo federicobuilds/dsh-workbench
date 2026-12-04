@@ -2763,8 +2763,8 @@ var MessageEditClient = (() => {
   function attachPersistence(api, name) {
     if (typeof localStorage === "undefined") return;
     try {
-      const raw2 = localStorage.getItem(name);
-      if (raw2 !== null) api.setState(devFreeze(JSON.parse(raw2)), true);
+      const raw3 = localStorage.getItem(name);
+      if (raw3 !== null) api.setState(devFreeze(JSON.parse(raw3)), true);
     } catch (error) {
       console.error(`snapshot store '${name}' rehydration failed:`, error);
     }
@@ -8531,6 +8531,9 @@ var MessageEditClient = (() => {
   // ../../node_modules/hast-util-to-html/lib/handle/comment.js
   init_define_process_env();
 
+  // ../../node_modules/stringify-entities/index.js
+  init_define_process_env();
+
   // ../../node_modules/stringify-entities/lib/index.js
   init_define_process_env();
 
@@ -8539,7 +8542,7 @@ var MessageEditClient = (() => {
   var defaultSubsetRegex = /["&'<>`]/g;
   var surrogatePairsRegex = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
   var controlCharactersRegex = (
-    // eslint-disable-next-line no-control-regex, unicorn/no-hex-escape
+    // eslint-disable-next-line no-control-regex, regexp/hexadecimal-escape, regexp/no-control-character, regexp/no-obscure-range -- matching control characters is the point.
     /[\x01-\t\v\f\x0E-\x1F\x7F\x81\x8D\x8F\x90\x9D\xA0-\uFFFF]/g
   );
   var regexEscapeRegex = /[|\\{}()[\]^$+*?.]/g;
@@ -9013,18 +9016,14 @@ var MessageEditClient = (() => {
 
   // ../../node_modules/stringify-entities/lib/util/format-smart.js
   function formatSmart(code2, next, options) {
-    let numeric = toHexadecimal(code2, next, options.omitOptionalSemicolons);
+    const omit = options.omitOptionalSemicolons && next !== 59;
+    let numeric = toHexadecimal(code2, next, omit);
     let named;
     if (options.useNamedReferences || options.useShortestReferences) {
-      named = toNamed(
-        code2,
-        next,
-        options.omitOptionalSemicolons,
-        options.attribute
-      );
+      named = toNamed(code2, next, omit, options.attribute);
     }
     if ((options.useShortestReferences || !named) && options.useShortestReferences) {
-      const decimal = toDecimal(code2, next, options.omitOptionalSemicolons);
+      const decimal = toDecimal(code2, next, omit);
       if (decimal.length < numeric.length) {
         numeric = decimal;
       }
@@ -9415,8 +9414,17 @@ var MessageEditClient = (() => {
   // ../../node_modules/hast-util-to-html/lib/handle/text.js
   init_define_process_env();
   var textEntitySubset = ["<", "&"];
+  var raw = /* @__PURE__ */ new Set([
+    "iframe",
+    "noembed",
+    "noframes",
+    "plaintext",
+    "script",
+    "style",
+    "xmp"
+  ]);
   function text(node2, _3, parent, state) {
-    return parent && parent.type === "element" && (parent.tagName === "script" || parent.tagName === "style") ? node2.value : stringifyEntities(
+    return parent && parent.type === "element" && state.schema.space === "html" && raw.has(parent.tagName) ? node2.value : stringifyEntities(
       node2.value,
       Object.assign({}, state.settings.characterReferences, {
         subset: textEntitySubset
@@ -9425,7 +9433,7 @@ var MessageEditClient = (() => {
   }
 
   // ../../node_modules/hast-util-to-html/lib/handle/raw.js
-  function raw(node2, index2, parent, state) {
+  function raw2(node2, index2, parent, state) {
     return state.settings.allowDangerousHtml ? node2.value : text(node2, index2, parent, state);
   }
 
@@ -9439,7 +9447,7 @@ var MessageEditClient = (() => {
   var handle = zwitch("type", {
     invalid,
     unknown,
-    handlers: { comment, doctype, element, raw, root, text }
+    handlers: { comment, doctype, element, raw: raw2, root, text }
   });
   function invalid(node2) {
     throw new Error("Expected node, not `" + node2 + "`");
@@ -15940,7 +15948,7 @@ XID_Start XIDS`.split(/\s/).map((p2) => [w2(p2), p2])
       effects.enter("chunkString", {
         contentType: "string"
       });
-      return raw2(code2);
+      return raw3(code2);
     }
     function enclosedBefore(code2) {
       if (code2 === 62) {
@@ -15976,7 +15984,7 @@ XID_Start XIDS`.split(/\s/).map((p2) => [w2(p2), p2])
       }
       return enclosed(code2);
     }
-    function raw2(code2) {
+    function raw3(code2) {
       if (!balance && (code2 === null || code2 === 41 || markdownLineEndingOrSpace(code2))) {
         effects.exit("chunkString");
         effects.exit(stringType);
@@ -15987,25 +15995,25 @@ XID_Start XIDS`.split(/\s/).map((p2) => [w2(p2), p2])
       if (balance < limit && code2 === 40) {
         effects.consume(code2);
         balance++;
-        return raw2;
+        return raw3;
       }
       if (code2 === 41) {
         effects.consume(code2);
         balance--;
-        return raw2;
+        return raw3;
       }
       if (code2 === null || code2 === 32 || code2 === 40 || asciiControl(code2)) {
         return nok(code2);
       }
       effects.consume(code2);
-      return code2 === 92 ? rawEscape : raw2;
+      return code2 === 92 ? rawEscape : raw3;
     }
     function rawEscape(code2) {
       if (code2 === 40 || code2 === 41 || code2 === 92) {
         effects.consume(code2);
-        return raw2;
+        return raw3;
       }
-      return raw2(code2);
+      return raw3(code2);
     }
   }
 
@@ -19434,9 +19442,7 @@ XID_Start XIDS`.split(/\s/).map((p2) => [w2(p2), p2])
         if (typeof value === "string") {
           value = value.length > 0 ? { type: "text", value } : void 0;
         }
-        if (value === false) {
-          find2.lastIndex = position2 + 1;
-        } else {
+        if (value !== false) {
           if (start !== position2) {
             add({ type: "text", value: node2.value.slice(start, position2) });
           }
@@ -19447,6 +19453,10 @@ XID_Start XIDS`.split(/\s/).map((p2) => [w2(p2), p2])
           }
           start = position2 + match[0].length;
           change = true;
+        }
+        if (value === false || match[0].length === 0) {
+          const code2 = node2.value.codePointAt(position2) || 0;
+          find2.lastIndex = position2 + (/[uv]/.test(find2.flags) && code2 > 65535 ? 2 : 1);
         }
         if (!find2.global) {
           break;
@@ -41551,14 +41561,14 @@ XID_Start XIDS`.split(/\s/).map((p2) => [w2(p2), p2])
   function mathCompatibility() {
     return backslashMath;
   }
-  function isWindowsPath(raw2) {
-    return raw2.includes("\\") && !/^[a-z][a-z\d+.-]+:/iu.test(raw2) && (!raw2.includes("/") || /\\[\p{L}\p{N}]/u.test(raw2));
+  function isWindowsPath(raw3) {
+    return raw3.includes("\\") && !/^[a-z][a-z\d+.-]+:/iu.test(raw3) && (!raw3.includes("/") || /\\[\p{L}\p{N}]/u.test(raw3));
   }
   function exitDestination(token2) {
     const parsed = this.resume();
-    const raw2 = this.sliceSerialize(token2);
+    const raw3 = this.sliceSerialize(token2);
     const node2 = this.stack.at(-1);
-    node2.url = isWindowsPath(raw2) ? decodeString(raw2.replaceAll("\\", "\\\\")) : parsed;
+    node2.url = isWindowsPath(raw3) ? decodeString(raw3.replaceAll("\\", "\\\\")) : parsed;
   }
   function windowsPathDestinations() {
     return { exit: {
@@ -42908,10 +42918,10 @@ ${truncatedLabel(s2.length)}` : s2;
   // native-chat/src/client/chat/turn-rail-items.ts
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-session/lib/types/types.js
+  // node_modules/@deepseek-ai/dsh-session/lib/types/types.js
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-brand/lib/index.js
+  // node_modules/@deepseek-ai/dsh-brand/lib/index.js
   init_define_process_env();
   function brandString(value) {
     return value;
@@ -42920,7 +42930,7 @@ ${truncatedLabel(s2.length)}` : s2;
     return value;
   }
 
-  // ../../node_modules/@deepseek-ai/dsh-session/lib/types/types.js
+  // node_modules/@deepseek-ai/dsh-session/lib/types/types.js
   function SessionSeq(value) {
     if (!Number.isSafeInteger(value) || value < 0 || Object.is(value, -0)) {
       throw new TypeError(`SessionSeq must be a non-negative safe integer, got ${String(value)}`);
@@ -42947,8 +42957,8 @@ ${truncatedLabel(s2.length)}` : s2;
   }
   function mergeTurnRailItems(loaded, outline) {
     const byTurn = /* @__PURE__ */ new Map();
-    for (const raw2 of outlineEntries(outline)) {
-      const entry = outlineEntry(raw2);
+    for (const raw3 of outlineEntries(outline)) {
+      const entry = outlineEntry(raw3);
       if (entry === void 0) continue;
       byTurn.set(entry.turn, {
         turn: entry.turn,
@@ -45779,7 +45789,7 @@ ${truncatedLabel(s2.length)}` : s2;
   init_define_process_env();
   var import_react24 = __require("react");
 
-  // ../../node_modules/@deepseek-ai/dsh-util-values/lib/index.js
+  // node_modules/@deepseek-ai/dsh-util-values/lib/index.js
   init_define_process_env();
   var SIMPLE_ESCAPES = {
     '"': '"',
@@ -46310,14 +46320,14 @@ ${truncatedLabel(s2.length)}` : s2;
         return;
       }
       if (c2 !== '"') return;
-      const raw2 = this.slice(this.#keyStart, at);
+      const raw3 = this.slice(this.#keyStart, at);
       if (this.#keyEscaped) try {
-        this.#key = JSON.parse(`"${raw2}"`);
+        this.#key = JSON.parse(`"${raw3}"`);
       } catch (_error) {
         this.fail();
         return;
       }
-      else this.#key = raw2;
+      else this.#key = raw3;
       this.#mode = "colon";
     }
     open(entry) {
@@ -52525,14 +52535,14 @@ ${t2("json.truncated", { total: text6.length })}` : text6;
   }
   function turnProcessPresentations(nodes) {
     const presentations = /* @__PURE__ */ new Map();
-    for (const raw2 of nodes) {
-      const node2 = raw2;
+    for (const raw3 of nodes) {
+      const node2 = raw3;
       if (node2.kind === "turn-process") {
         presentations.set(node2.data.turn, { ...presentations.get(node2.data.turn), control: node2 });
       }
     }
-    for (const raw2 of nodes) {
-      const node2 = raw2;
+    for (const raw3 of nodes) {
+      const node2 = raw3;
       const location2 = node2.location;
       if (location2.kind !== "turn" && location2.kind !== "step") continue;
       const current2 = presentations.get(location2.turn.turn) ?? {};
@@ -52552,8 +52562,8 @@ ${t2("json.truncated", { total: text6.length })}` : text6;
     }
     return presentations;
   }
-  function presentationPosition(raw2, presentations) {
-    const node2 = raw2;
+  function presentationPosition(raw3, presentations) {
+    const node2 = raw3;
     const location2 = node2.location;
     if (location2.kind !== "turn" && location2.kind !== "step") {
       return { anchor: node2.anchorSeq, rank: 0, originalAnchor: node2.anchorSeq };
@@ -52577,8 +52587,8 @@ ${t2("json.truncated", { total: text6.length })}` : text6;
   }
   function cutRanges(nodes) {
     const ranges = [];
-    for (const raw2 of nodes) {
-      const node2 = raw2;
+    for (const raw3 of nodes) {
+      const node2 = raw3;
       if (node2.kind === "command" && node2.data.name === "message-edit-cut" && node2.data.outcome?.kind === "success" && typeof node2.data.args === "string") {
         try {
           const parsed = JSON.parse(node2.data.args);
@@ -52592,9 +52602,9 @@ ${t2("json.truncated", { total: text6.length })}` : text6;
     }
     return ranges;
   }
-  function isCutShadowed(raw2, ranges) {
+  function isCutShadowed(raw3, ranges) {
     if (ranges.length === 0) return false;
-    const seq = Math.floor(raw2.anchorSeq);
+    const seq = Math.floor(raw3.anchorSeq);
     return ranges.some((range2) => seq >= range2.startSeq && seq <= range2.endSeq);
   }
   function orderedVisibleChatNodes(nodes) {
@@ -52839,9 +52849,9 @@ ${t2("json.truncated", { total: text6.length })}` : text6;
     partial: null,
     running: null
   };
-  function legacyContribution(raw2) {
-    const node2 = raw2;
-    if (raw2.visibility !== "visible" && node2.kind !== "assistant-step") return EMPTY_CONTRIBUTION;
+  function legacyContribution(raw3) {
+    const node2 = raw3;
+    if (raw3.visibility !== "visible" && node2.kind !== "assistant-step") return EMPTY_CONTRIBUTION;
     switch (node2.kind) {
       case "user":
       case "steering":
@@ -52855,7 +52865,7 @@ ${t2("json.truncated", { total: text6.length })}` : text6;
       case "assistant-step": {
         const data = node2.data;
         if (data.status === "running") {
-          if (raw2.visibility !== "visible") return EMPTY_CONTRIBUTION;
+          if (raw3.visibility !== "visible") return EMPTY_CONTRIBUTION;
           return {
             anchorSeq: node2.anchorSeq,
             nodes: EMPTY_LIST2,
@@ -53141,13 +53151,13 @@ ${t2("json.truncated", { total: text6.length })}` : text6;
   // native-chat/src/client/conversation-nodes/command.ts
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-session/lib/types/surface.js
+  // node_modules/@deepseek-ai/dsh-session/lib/types/surface.js
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-session/lib/types/known-event-types.js
+  // node_modules/@deepseek-ai/dsh-session/lib/types/known-event-types.js
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-session/lib/types/surface.js
+  // node_modules/@deepseek-ai/dsh-session/lib/types/surface.js
   var SURFACE_EVENT_TYPES = /* @__PURE__ */ new Set([
     "system/message",
     "developer/message",
@@ -54347,25 +54357,25 @@ ${t2("json.truncated", { total: text6.length })}` : text6;
   // native-chat/src/client/conversation-nodes/turn-tail.ts
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-token-meter/lib/types/client.js
+  // node_modules/@deepseek-ai/dsh-token-meter/lib/types/client.js
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-token-meter/lib/types/turn-usage.js
+  // node_modules/@deepseek-ai/dsh-token-meter/lib/types/turn-usage.js
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-llm/lib/types/assistant-stream.js
+  // node_modules/@deepseek-ai/dsh-llm/lib/types/assistant-stream.js
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-llm/lib/types/assembler.js
+  // node_modules/@deepseek-ai/dsh-llm/lib/types/assembler.js
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-llm/lib/types/message.js
+  // node_modules/@deepseek-ai/dsh-llm/lib/types/message.js
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-util-crypto/lib/index.js
+  // node_modules/@deepseek-ai/dsh-util-crypto/lib/index.js
   init_define_process_env();
 
-  // ../../node_modules/@deepseek-ai/dsh-llm/lib/types/assistant-stream.js
+  // node_modules/@deepseek-ai/dsh-llm/lib/types/assistant-stream.js
   function lastAssistantStreamChunk(stream, type) {
     for (let index2 = stream.length - 1; index2 >= 0; index2 -= 1) {
       const record2 = stream[index2];
@@ -54375,7 +54385,7 @@ ${t2("json.truncated", { total: text6.length })}` : text6;
     return void 0;
   }
 
-  // ../../node_modules/@deepseek-ai/dsh-token-meter/lib/types/turn-usage.js
+  // node_modules/@deepseek-ai/dsh-token-meter/lib/types/turn-usage.js
   function isCount(value) {
     return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
   }

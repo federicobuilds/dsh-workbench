@@ -9,3 +9,5 @@ See packages/dsh-message-edit/DSH-LICENSE and PROVENANCE.md.
 The dependencies bundled in Message Edit retain their original notices
 in packages/dsh-message-edit/dist/LICENSES.md. The lockfile records the
 npm packages used for the build and tests.
+
+Codex Workbench includes DSH/Kilo engine adaptations and third-party assets. See plugins/codex-workbench/vendor/PROVENANCE.json and its bundled license notices.

@@ -2,7 +2,7 @@ import { test, after, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire, Module } from 'node:module'
 import { dirname } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 import { build, stop } from 'esbuild'
 const root = createRequire(import.meta.url)
 async function bundleDependency(name, external = []) {
@@ -28,9 +28,9 @@ afterEach(() => cleanup())
 after(async () => { await window.happyDOM.abort(); stop() })
 
 async function nativeModule(entry) {
-  const result = await build({ entryPoints: [new URL(entry, import.meta.url).pathname], bundle: true,
+  const result = await build({ entryPoints: [fileURLToPath(new URL(entry, import.meta.url))], bundle: true,
     write: false, format: 'esm', platform: 'node', target: 'node24', jsx: 'automatic', loader: { '.css': 'empty' },
-    nodePaths: [new URL('node_modules', import.meta.url).pathname], plugins: [{ name: 'synthetic-ui', setup(build) {
+    nodePaths: [fileURLToPath(new URL('node_modules', import.meta.url))], plugins: [{ name: 'synthetic-ui', setup(build) {
       build.onResolve({ filter: /^react(?:\/jsx-runtime)?$/ }, args => ({ path: pathToFileURL(root.resolve(args.path)).href, external: true }))
       build.onResolve({ filter: /^@deepseek-ai\/dsh-client-ui-primitives$/ }, () => ({ path: 'primitives', namespace: 'synthetic' }))
       build.onResolve({ filter: /RegenerationModelSelector\.tsx$/ }, () => ({ path: 'model', namespace: 'synthetic' }))

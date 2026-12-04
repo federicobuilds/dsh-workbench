@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const sdkRoot = process.env.DSH_SDK_ROOT;
-if (!sdkRoot) throw new Error('DSH_SDK_ROOT is required and must identify the DSH 0.2.2-rc.1 SDK root');
+if (!sdkRoot) throw new Error('DSH_SDK_ROOT is required and must identify the DSH 0.2.2-rc.3 SDK root');
 const script = fileURLToPath(import.meta.url);
 const asarMarker = `${join('', 'app.asar')}${process.platform === 'win32' ? '\\' : '/'}`;
 if (!process.versions.electron && sdkRoot.includes(asarMarker)) {
@@ -75,7 +75,7 @@ try {
     for (const base of [join(profile, 'dsh-packages'), installed]) {
       const metadata = JSON.parse(readFileSync(join(base, name, 'package.json'), 'utf8'));
       assert.equal(metadata.name, id);
-      assert.equal(metadata.engines.dsh, '0.2.2-rc.1');
+      assert.equal(metadata.engines.dsh, '0.2.2-rc.3');
       assert.equal(typeof metadata.description, 'string');
       assert(metadata.description.length > 0);
     }

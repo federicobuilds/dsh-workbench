@@ -24,12 +24,22 @@ test('guidance is scoped to sessions with the native computer use tool', () => {
   assert.match(section.text({ scope }), /screenshot/i);
 });
 
-test('computer-use policy preserves access for an owner root and denies delegated calls', async () => {
-  const { ownerToolRefusal } = await import('./policy.mjs');
-  const owner = { session: { header: { origin: 'user' } } };
-  const worker = { session: { header: { origin: 'subagent' } } };
-  const agents = { roots: () => [owner] };
-  assert.equal(ownerToolRefusal({ name: 'cua', agent: owner }, agents), undefined);
-  assert.match(ownerToolRefusal({ name: 'cua', agent: worker }, agents), /owner chat/);
-  assert.equal(ownerToolRefusal({ name: 'read', agent: worker }, agents), undefined);
+test('computer-use policy requires a patched provider and owned writable worker', async () => {
+  const { createComputerUsePolicy } = await import('./policy.mjs');
+  const owner = { id: 'owner', session: { header: { origin: 'user' } } };
+  const worker = { id: 'worker', session: { header: { origin: 'subagent' } } };
+  const agents = { roots: () => [owner], get: id => ({ owner, worker })[id], isOwnedBy: (id, candidate) => id === worker.id && candidate === owner };
+  let mode = 'workspace-write';
+  const policy = createComputerUsePolicy(agents, { resolve: () => ({ mode }) });
+  assert.equal(policy.refuse({ name: 'cua', agent: owner }), undefined);
+  assert.match(policy.refuse({ name: 'cua', agent: worker }), /owner chat/);
+  const detach = policy.attachProvider();
+  assert.equal(policy.refuse({ name: 'cua', agent: worker }), undefined);
+  assert.match(policy.refuse({ name: 'plugin_manager', agent: worker }), /owner chat/);
+  mode = 'read-only';
+  assert.match(policy.refuse({ name: 'cua', agent: worker }), /owner chat/);
+  mode = 'workspace-write';
+  detach();
+  assert.match(policy.refuse({ name: 'cua', agent: worker }), /owner chat/);
+  assert.equal(policy.refuse({ name: 'read', agent: worker }), undefined);
 });

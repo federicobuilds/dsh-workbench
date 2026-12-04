@@ -85,13 +85,27 @@ export function createReviewStore(domain) {
   /** Durable admission record; the reducer runs again inside the write chain.
    * Returns the branded next state (update() itself yields the stored record).
    */
-  function applyAdmission({ id, unit, seat, owner }) {
+  function canOverride(unit, owner) {
+    const record = table.get(unit);
+    if (record && (record.owner !== owner || record.entry.admissions.some(admission => admission.judgeOverride))) return false;
+    let used = 0;
+    for (const [, entry] of table.entries()) {
+      if (entry.owner === owner) used += entry.entry.admissions.filter(admission => admission.judgeOverride).length;
+    }
+    return used < 3;
+  }
+
+  function applyAdmission({ id, unit, seat, owner, judgeOverride = false }) {
     return serialize(async () => {
       if (typeof owner !== 'string' || !owner) fail('admission owner required');
       const state = readState();
       const record = table.get(unit);
       if (record !== undefined && record.owner !== owner) fail('unit owner unavailable or mismatched');
-      const next = reduceAdmission(state, { id, unit, seat });
+      const next = reduceAdmission(state, { id, unit, seat, judgeOverride });
+      if (next === state) return state;
+      if (judgeOverride && !canOverride(unit, owner)) {
+        throw Object.assign(new Error('Judge override limit reached'), { code: 'JUDGE_OVERRIDE_LIMIT' });
+      }
       if (record === undefined) await table.put(unit, unitRecordOf(next, unit, owner));
       else await table.update(unit, () => unitRecordOf(next, unit, owner));
       return next;
@@ -114,5 +128,5 @@ export function createReviewStore(domain) {
     });
   }
 
-  return Object.freeze({ readState, ownerOf: unit => table.get(unit)?.owner, applyAdmission, applyReview, requiredReviewTier });
+  return Object.freeze({ readState, ownerOf: unit => table.get(unit)?.owner, applyAdmission, applyReview, requiredReviewTier, canOverride });
 }

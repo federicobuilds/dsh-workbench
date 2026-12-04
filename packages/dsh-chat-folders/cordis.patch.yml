@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-chat-folders
+      name: '@dsh-workbench/dsh-chat-folders'

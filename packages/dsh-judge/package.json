@@ -5,11 +5,11 @@
   "type": "module",
   "description": "Decision support for risk, routing, skills, and checks.",
   "engines": {
-    "dsh": "0.2.2-rc.1"
+    "dsh": "0.2.2-rc.3"
   },
   "peerDependencies": {
     "@dsh-workbench/dsh-governance": "^1.1.0",
-    "@deepseek-ai/dsh-llm": "0.2.2-rc.1",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
     "@deepseek-ai/cordis": "*"
   },
   "exports": {

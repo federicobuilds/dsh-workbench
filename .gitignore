@@ -11,3 +11,9 @@ packages/dsh-message-edit/dist/build-metadata.json
 packages/dsh-message-edit/dist/client.js
 packages/dsh-message-edit/dist/index.js
 packages/dsh-message-edit/tests/fixture/
+
+# Local runtime, generated marketplace and private installer rollback.
+plugin-marketplace/
+**/.codex-workbench/
+reports/**/install-backups/
+reports/**/installation.json

@@ -6,6 +6,8 @@ const TIERS = new Set(['cheap', 'default', 'max', 'easy', 'hard']);
 const RISKS = new Set(['low', 'normal', 'high', 'UNSURE']);
 const SEATS = new Set(Object.values(WORKER_FAMILIES).flat());
 const REASONS = {
+  'invalid-seat': 'DSH rejected the worker seat before consulting a judge.',
+  'invalid-input': 'DSH rejected the tool arguments before consulting a judge.',
   'operation-not-approved': 'Judge operation lacks operator authorization.',
   'unknown-decision': 'Judge could not establish a supported risk/tier decision.',
   'uncertain-risk': 'Judge was uncertain about the risk of the work.',
@@ -41,7 +43,8 @@ const REASONS = {
 export function decisionEvent(kind, exec, receipt, { unit, seat, judge } = {}) {
   if (!['judge', 'dispatch', 'review'].includes(kind)) throw new Error('Invalid decision kind');
   const status = ['requested', 'decision', 'refused', 'dispatched', 'applied', 'not-applied'].includes(receipt.status) ? receipt.status : 'refused';
-  const code = Object.hasOwn(REASONS, receipt.reason) ? receipt.reason : receipt.reason ? 'unclassified-refusal' : null;
+  const reason = receipt.judge?.reason ?? receipt.reason;
+  const code = Object.hasOwn(REASONS, reason) ? reason : reason ? 'unclassified-refusal' : null;
   const event = { v: 1, id: randomUUID(), ts: Date.now(), kind,
     session: exec?.agent?.session?.id ?? null,
     decision: status, tool: kind === 'review' ? 'dsh_review' : 'dsh_dispatch',
@@ -52,11 +55,21 @@ export function decisionEvent(kind, exec, receipt, { unit, seat, judge } = {}) {
   if (typeof chosenUnit === 'string' && /^[A-Z0-9][\w.-]{0,119}$/.test(chosenUnit)) event.unit = redactText(chosenUnit).text;
   const chosenSeat = seat ?? receipt.seat;
   if (SEATS.has(chosenSeat)) event.seat = chosenSeat;
-  if (['clef-flash', 'jev'].includes(judge ?? receipt.judge)) event.judge = judge ?? receipt.judge;
-  if (TIERS.has(receipt.tier)) event.tier = receipt.tier;
-  if (TIERS.has(receipt.requestedTier)) event.requestedTier = receipt.requestedTier;
-  if (RISKS.has(receipt.risk)) event.risk = receipt.risk;
-  if (RISKS.has(receipt.declaredRisk)) event.declaredRisk = receipt.declaredRisk;
+  const backend = judge ?? receipt.judge?.backend ?? receipt.judge;
+  if (['clef-flash', 'jev'].includes(backend)) event.judge = backend;
+  const model = receipt.model ?? receipt.judge?.model;
+  if (typeof model === 'string' && /^(?:clef-flash|jev-[0-9.]+)$/.test(model)) event.model = model;
+  const actor = receipt.actor ?? (kind === 'judge' ? 'judge-model' : 'dsh-policy');
+  if (['dsh-validator', 'dsh-policy', 'judge-model', 'judge-adapter'].includes(actor)) event.actor = actor;
+  if (typeof exec?.callId === 'string' && /^[\w:.-]{1,160}$/.test(exec.callId)) event.callId = exec.callId;
+  if (typeof receipt.responded === 'boolean') event.responded = receipt.responded;
+  else if (typeof receipt.judge?.responded === 'boolean') event.responded = receipt.judge.responded;
+  const facts = receipt.judge && typeof receipt.judge === 'object' ? receipt.judge : receipt;
+  if (TIERS.has(facts.tier)) event.tier = facts.tier;
+  if (TIERS.has(facts.requestedTier)) event.requestedTier = facts.requestedTier;
+  if (RISKS.has(facts.risk)) event.risk = facts.risk;
+  if (RISKS.has(facts.declaredRisk)) event.declaredRisk = facts.declaredRisk;
+  if (facts.overridden === true) event.approval = 'human-allowed-once';
   if (typeof receipt.childId === 'string' && receipt.childId.length <= 120) event.childId = redactText(receipt.childId).text;
   if (['cheap', 'default', 'max'].includes(receipt.floor)) event.floor = receipt.floor;
   return Object.freeze(event);

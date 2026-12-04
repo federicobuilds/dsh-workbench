@@ -82,7 +82,7 @@ test('auditor-tier seats evaluate AUDIT_QUESTIONS and enforce easy vs hard match
 
   const mismatch = await easyClient.decide({ family: 'simple', brief, seat: 'auditor-s-max' });
   assert.equal(mismatch.status, 'refused');
-  assert.equal(mismatch.reason, 'required-tier-or-risk-mismatch');
+  assert.equal(mismatch.reason, 'tier-mismatch');
   assert.equal(mismatch.tier, 'easy');
   assert.equal(mismatch.requestedTier, 'hard');
 });

@@ -69,11 +69,11 @@ test('standalone router calls judge when bundled routing is disabled', async () 
   assert.deepEqual(createRecommendationService(ctx, () => store).latest('s'), { id: events[0].id, skill: 'frontend', mcp: 'github' });
 });
 
-test('off and unresolved policies use simple and keep other families', async () => {
+test('router preserves valid tracks and uses off for unresolved policies', async () => {
   const cases = [
     [{ state: 'valid', mode: 'simple' }, 'simple'],
-    [{ state: 'valid', mode: 'off' }, 'simple'],
-    [{ state: 'missing' }, 'simple'],
+    [{ state: 'valid', mode: 'off' }, 'off'],
+    [{ state: 'missing' }, 'off'],
     [{ state: 'valid', mode: 'free' }, 'free'],
     [{ state: 'valid', mode: 'advanced' }, 'advanced'],
   ];

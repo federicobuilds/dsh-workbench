@@ -1,0 +1,9 @@
+decision	reason	evidence
+Full Codex source in DSH repository	Keep complete selected functionality and visible ownership	plugins/codex-workbench; vendor/PROVENANCE.json
+Retain public safety and portability deltas	Maintained copies can be older than reviewed public code	reports/source-freshness-2026-12-04.json
+No scheduled sync	Explicit user preference; future changes update relevant counterparts	docs/source-refresh-2026-12-04.md
+Separate MCP public/private manifests	Prevent accidental private publication	MCP Toolbox source-sync.json
+
+rc.3 continuation schema correction	Native SDK test rejected removed request fields	packages/dsh-governance/role-routing.test.mjs; facade-core.mjs
+Explicit missing-suite inventory	Seven pre-existing public bundles lack dedicated tests; prevent silent loss of other suites	scripts/test.mjs; source-freshness report
+Independent gpt-5.6-luna review	Flagged POSIX-only hook installation; documented and guarded Windows	scripts/install-codex-workbench.mjs; README.md

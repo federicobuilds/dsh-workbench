@@ -6,7 +6,7 @@
   "description": "Saved-chat deletion and history integrity safeguards with confirmation and exclusive writer-lock protection.",
   "engines": {
     "node": ">=24.9.0",
-    "dsh": "0.2.2-rc.1"
+    "dsh": "0.2.2-rc.3"
   },
   "exports": {
     ".": "./host.mjs",

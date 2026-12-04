@@ -232,6 +232,13 @@ export function checkFinalWorkerRoute(admission, { snapshot, policy, actual }) {
 export const RISK_RANK = freeze({ low: 0, normal: 1, high: 2 });
 const requiredBrief = ['unit', 'objective', 'scope', 'acceptance', 'risk', 'changes'];
 const briefFields = [...requiredBrief, 'constraints', 'evidence', 'remaining_work', 'override_reason'];
+const briefTextSchema = { oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] };
+export const DISPATCH_BRIEF_SCHEMA = freeze({ oneOf: [
+  { type: 'object', required: requiredBrief, additionalProperties: false,
+    properties: Object.fromEntries(briefFields.map(field => [field, field === 'risk'
+      ? { type: 'string', enum: Object.keys(RISK_RANK) } : briefTextSchema])) },
+  { type: 'string' },
+] });
 /** Preserved fence/blockquote/inline example filtering; prose values keep inline code. */
 export function declarationText(brief, stripInline = true) {
   const prefix = String.raw`^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+|>[ \t]*)*`;
@@ -270,7 +277,8 @@ function statedRisk(raw) {
   return levels[0];
 }
 function dispatchFields(raw, legacyProseChanges) {
-  if (typeof raw !== 'string' || raw.length > 12000) fail('brief invalid/exceeds 12000 characters');
+  if (object(raw)) { keys(raw, briefFields); return raw; }
+  if (typeof raw !== 'string' || raw.length > 12000) fail('brief must be an object or a string up to 12000 characters');
   if (raw.trim().startsWith('{')) return jsonRecord(raw, briefFields);
   const aliases = { goal: 'objective', task: 'objective', files: 'scope', targets: 'scope', 'acceptance criteria': 'acceptance', verify: 'acceptance', verification: 'acceptance' };
   const fields = Object.create(null);
@@ -341,6 +349,7 @@ export function parseDispatchBrief(raw, { originalOwnedUser, ownerSessionID, leg
 /** Raw quoted/fenced OVERRIDE has no effect. Factual reason is NOT permission. */
 export function overrideReason(raw, brief) {
   if (brief?.override_reason) return brief.override_reason;
+  if (typeof raw !== 'string') return undefined;
   const m = /^OVERRIDE:[ \t]*(\S.{4,})$/m.exec(declarationText(raw));
   return m?.[1].trim();
 }
@@ -376,8 +385,8 @@ function normalizeReviewState(input) {
       || !Array.isArray(e.seen) || !e.seen.every(text) || new Set(e.seen).size !== e.seen.length
       || !Array.isArray(e.admissions) || e.admissions.length !== e.attempt) fail('corrupt review unit');
     const admissions = e.admissions.map((a, i) => {
-      keys(a, ['id', 'tier', 'attempt'], ['id', 'tier', 'attempt']);
-      if (!text(a.id) || !tiers.includes(a.tier) || a.attempt !== i + 1
+      keys(a, ['id', 'tier', 'attempt', 'judgeOverride'], ['id', 'tier', 'attempt']);
+      if (!text(a.id) || !tiers.includes(a.tier) || a.attempt !== i + 1 || (a.judgeOverride !== undefined && a.judgeOverride !== true)
         || (i > 0 && tiers.indexOf(a.tier) < tiers.indexOf(e.admissions[i - 1].tier))) fail('corrupt admission history');
       return { ...a };
     });
@@ -402,7 +411,7 @@ export function requiredReviewTier(state, unit) {
 /** Pure admission reducer: idempotent admission IDs, NOT actual completion evidence.
  * floors never decrease; after two distinct failed reviewed attempts require next same-role/family tier.
  */
-export function reduceAdmission(state, { id, unit, seat }) {
+export function reduceAdmission(state, { id, unit, seat, judgeOverride = false }) {
   stateRequired(state);
   if (!text(id) || !/^[A-Z0-9][\w.-]*$/.test(unit) || TIER_SEATS[seat]?.[0] !== 'tier') fail('invalid admission binding');
   const family = Object.keys(WORKER_FAMILIES).find((f) => WORKER_FAMILIES[f].includes(seat));
@@ -411,17 +420,20 @@ export function reduceAdmission(state, { id, unit, seat }) {
   for (const [u, entry] of Object.entries(state.units)) {
     const priorAdmission = entry.admissions.find((a) => a.id === id);
     if (priorAdmission) {
-      if (u !== unit || entry.family !== family || entry.role !== role || priorAdmission.tier !== tier) fail('admission ID binding conflict');
+      if (u !== unit || entry.family !== family || entry.role !== role || priorAdmission.tier !== tier || Boolean(priorAdmission.judgeOverride) !== judgeOverride) fail('admission ID binding conflict');
       return state;
     }
   }
   if (e && (e.family !== family || e.role !== role)) fail('review unit family/role conflict');
+  if (family === 'advanced' && tier === 'max' && e?.admissions.some(admission => admission.tier === 'max')) {
+    throw Object.assign(new Error('Advanced Max was already attempted for this work unit'), { code: 'ADVANCED_MAX_LIMIT' });
+  }
   if (tiers.indexOf(tier) < tiers.indexOf(requiredReviewTier(state, unit))) fail('review floor/escalation requires higher tier');
   const next = {
     family, role, tier, floor: e && tiers.indexOf(e.floor) > tiers.indexOf(tier) ? e.floor : tier,
     attempt: (e?.attempt ?? 0) + 1, failed_reviews: e?.tier === tier ? e.failed_reviews : 0,
     reviewed_attempt: e?.tier === tier ? e.reviewed_attempt : 0, seen: e?.seen ?? [],
-    admissions: [...(e?.admissions ?? []), { id, tier, attempt: (e?.attempt ?? 0) + 1 }],
+    admissions: [...(e?.admissions ?? []), { id, tier, attempt: (e?.attempt ?? 0) + 1, ...(judgeOverride ? { judgeOverride: true } : {}) }],
   };
   return normalizeReviewState({ v: 1, units: { ...state.units, [unit]: next } });
 }

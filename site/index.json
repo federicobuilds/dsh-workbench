@@ -1,6 +1,6 @@
 {
   "schema": "dsh-workbench.catalog/v1",
-  "count": 28,
+  "count": 29,
   "packages": [
     {
       "name": "@dsh-workbench/dsh-appshots",
@@ -11,6 +11,11 @@
       "name": "@dsh-workbench/dsh-artifact-library",
       "version": "0.1.0",
       "description": "Browse and reuse deliverables across DSH conversations."
+    },
+    {
+      "name": "@dsh-workbench/dsh-chat-folders",
+      "version": "0.1.0",
+      "description": "Organize DSH chats into workspace folders and read archived history."
     },
     {
       "name": "@dsh-workbench/dsh-chat-search",

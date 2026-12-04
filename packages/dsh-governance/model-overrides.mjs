@@ -66,11 +66,22 @@ export function applyModelOverrides(roster, assignments, config = {}) {
     row.configured_effort = effort || null;
     if (nextAssignments['dsh-agent-executor']) nextAssignments['dsh-agent-executor'].variant = effort || null;
   }
+  if (config.freeCoordinatorModel !== undefined) {
+    const target = config.freeCoordinatorModel;
+    const provider = typeof target === 'string' ? target.split('/')[0] : '';
+    if (!/^llm-server\/[^/\s]+(?: [^/\s]+)*$/.test(target) || !Object.hasOwn(nextRoster.providers, provider)) {
+      throw new Error('Free coordinator requires a configured LLMServer model');
+    }
+    nextAssignments['dsh-coordinator-free'] = { sourceRole: 'orchestrator-custom', target, variant: null };
+  }
   return { roster: nextRoster, assignments: nextAssignments };
 }
 
 export function configuredAssignment(presetId, assignments, config) {
   presetId = canonicalPresetId(presetId);
+  if (presetId === 'dsh-coordinator-free' && config?.freeCoordinatorModel !== undefined) {
+    return { target: config.freeCoordinatorModel, variant: null };
+  }
   for (const [field, spec] of Object.entries(MODEL_ROUTES)) {
     if (spec.presets?.includes(presetId) && config?.[field] !== undefined) {
       const original = assignments['dsh-agent-' + spec.seat];

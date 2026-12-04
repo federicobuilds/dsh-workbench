@@ -1,0 +1,3 @@
+
+# Preserve the original npm UMD distribution bytes.
+plugins/codex-workbench/vendor/markdown-it/dist/markdown-it.js -whitespace

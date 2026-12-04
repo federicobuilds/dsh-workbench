@@ -33,8 +33,8 @@ window.__ModuleLoader__.load({
     const storageKey = 'dsh.prompt-enhancer.model.v1';
     const contribution = { package: '@dsh-workbench/dsh-prompt-enhancer', descriptors: [{
       id: '@dsh-workbench/dsh-prompt-enhancer#promptEnhancer/enhance', namespace: 'promptEnhancer', method: 'enhance', service: 'promptEnhancer',
-      invocation: { kind: 'direct' }, scope: { context: 'agent', wire: 'agentId' },
-      parameters: [{ name: 'agent', wire: 'agentId', source: 'lookup', lookup: 'agent', codec: idCodec, strictCodec: idCodec },
+      invocation: { kind: 'direct' },
+      parameters: [{ name: 'sessionId', wire: 'agentId', source: 'json', codec: idCodec, strictCodec: idCodec },
         { name: 'text', wire: 'text', source: 'json', codec: textCodec, strictCodec: textCodec },
         { name: 'model', wire: 'model', source: 'json', codec: modelCodec, strictCodec: modelCodec, optional: true }],
       cancellation: { parameter: 'signal' }, result: resultCodec,
@@ -160,12 +160,12 @@ window.__ModuleLoader__.load({
       return h('section', { className: 'pe-dock', ref: anchor, 'aria-label': 'Prompt enhancement' },
         h('div', { className: 'pe-control' },
           h('div', { className: 'pe-split' },
-        h('span', { title: reason || `Send the draft to ${model.split('/')[0]} for enhancement` },
+        h('span', { title: reason || 'Enhance the prompt' },
           h('button', { type: 'button', className: enhancing ? 'pe-button pe-busy' : 'pe-button', 'aria-label': 'Enhance Prompt',
-            disabled: enhancing || Boolean(reason), title: reason || `Send the draft to ${model.split('/')[0]} for enhancement`, onClick: changePrompt },
+            disabled: enhancing || Boolean(reason), title: reason || 'Enhance the prompt', onClick: changePrompt },
           h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '1.7', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
             h('path', { d: 'M5 19 16 8M14 6l2-3 1 3 3 1-3 1-1 3-1-3-3-1 2-1ZM5 8l1-2 1 2 2 1-2 1-1 2-1-2-2-1 2-1Z' })),
-          enhancing ? 'Enhancing…' : model.startsWith('openrouter/') ? 'Enhance via OpenRouter' : 'Enhance via LLM server')),
+          enhancing ? 'Enhancing…' : 'Enhance')),
           h('button', { type: 'button', className: 'pe-chevron', ref: toggle, 'aria-label': 'Choose enhancement model', 'aria-haspopup': 'menu',
             'aria-expanded': menuOpen, title: models.find(option => option.id === model).label, onClick: () => setMenuOpen(!menuOpen) }, '▾')),
           menuOpen && h('div', { className: 'pe-menu', role: 'menu', 'aria-label': 'Enhancement model', onKeyDown: event => {

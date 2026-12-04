@@ -8,7 +8,7 @@ import { roleModelOverrides, selectionFor } from '../dsh-governance/bindings.mjs
 const modules = {
   '@deepseek-ai/cordis': 'export const Service = { init: Symbol.for("preset-test-init") };',
   '@deepseek-ai/cordis-plugin-loader': 'export const EntryGroup = { key: Symbol.for("preset-test-group") };',
-  '@deepseek-ai/schemastery': 'const field = () => ({ default(value) { this.value = value; return this; }, description(value) { this.label = value; return this; } }); export default { string: field, object: fields => ({ fields }) };',
+  '@deepseek-ai/schemastery': 'const field = () => ({ default(value) { this.value = value; return this; }, description(value) { this.label = value; return this; } }); export default { string: field, boolean: field, object: fields => ({ fields }) };',
 };
 registerHooks({ resolve(specifier, context, next) {
   if (Object.hasOwn(modules, specifier)) return { url: `data:text/javascript,${encodeURIComponent(modules[specifier])}`, shortCircuit: true };
@@ -86,8 +86,8 @@ test('validated settings are profile-owned, disposable, and never write source d
 test('startup resolves configured OpenRouter catalog aliases', async () => {
   const aliases = new Map([
     ['moonshotai/kimi-k3.1-pro', 'moonshotai/kimi-k3'],
-    ['deepseek/deepseek-v4.1-flash-1017', 'deepseek/deepseek-v4.1-flash'],
     ['openai/gpt-6.1-terra', 'openai/gpt-6.1-sol'],
+    ['deepseek/deepseek-v4.1-flash-1017', 'deepseek/deepseek-v4.1-flash'],
   ]);
   const lookedUp = [];
   const current = profile(async (provider, model) => {

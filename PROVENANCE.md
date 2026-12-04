@@ -33,3 +33,7 @@ Judge’s `original_judge.py` comes from the locally maintained Kilo decision en
 ## Separate plugins and services
 
 The DeepSeek CUA bundle is an upstream runtime prerequisite for the macOS guidance plugins. `dsh-cost-meter`, `billion-context`, and third-party MCP servers are separately maintained and outside this distribution.
+
+## Codex distribution
+
+`plugins/codex-workbench` contains the complete maintained Codex port, including its original engine copies, runtime adapters, hooks, assets, fallback memory implementation and tests. `vendor/PROVENANCE.json` records source and ported hashes. `config/shared-engines.json` maps these to public DSH sources and documents reviewed functional/host adaptations. npm dependencies retain their own licenses in the shipped notices. Runtime databases, workspace memories, credentials and user-specific configuration are excluded.

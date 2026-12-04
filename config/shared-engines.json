@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "progress.js",
+      "source": "packages/dsh-task-progress/engine.js",
+      "mode": "mirror"
+    },
+    {
+      "file": "memory/memory.mjs",
+      "source": "packages/dsh-shared-memory/memory.mjs",
+      "mode": "adapter",
+      "sourceSha256": "1d2cd254bd5447a4d32e194cc4421b60f7d1c64bfb8b83c4f23556ea9c93f57d",
+      "portedSha256": "26ca51c958c28f68bd02340cebc616b1bc3df5a01d718761a822d11aae976080",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Vendored imports and missing-legacy-dependency fallback; Codex memoryProject routing validates a local owner within the authorized workspace. Shared memory build and reminder APIs retained."
+    },
+    {
+      "file": "memory/html-memory.mjs",
+      "source": "packages/dsh-shared-memory/html-memory.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "memory/html-record.mjs",
+      "source": "packages/dsh-shared-memory/html-record.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "memory/html-store.py",
+      "source": "packages/dsh-shared-memory/html-store.py",
+      "mode": "mirror"
+    },
+    {
+      "file": "reminders/project-store.mjs",
+      "source": "packages/dsh-memory-reminders/project-store.mjs",
+      "mode": "adapter",
+      "sourceSha256": "4e50c29f9f03af6610d18c0e639a9eaa481f814d06950706d1928e1b1f8892a6",
+      "portedSha256": "12f373bbde602f77af4d0ca6af41838a3eca808b171cf857907f67c8d59dea01",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Vendored memory imports; cross-host codex-chat evidence prefixes and reminder category forwarding are retained Codex functional extensions."
+    },
+    {
+      "file": "reminders/reminders.mjs",
+      "source": "packages/dsh-memory-reminders/reminders.mjs",
+      "mode": "adapter",
+      "sourceSha256": "ce0127f2cbf9d63c5aefe5bcf36c91d1259ee4e1b1e48405316a3496b75342b3",
+      "portedSha256": "96529d3d2854cb5f34c9cc254929cade8d8c6139ba4680441bc39a3b95ba71ee",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Vendored redaction import; Codex evidence prefixes plus advice storage and annotate for open review reminders extend the shared reminder engine."
+    },
+    {
+      "file": "redaction.mjs",
+      "source": "packages/dsh-governance/redaction.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "task-progress/client.js",
+      "source": "packages/dsh-task-progress/client.js",
+      "mode": "mirror"
+    },
+    {
+      "file": "task-progress/remote.js",
+      "source": "packages/dsh-task-progress/remote.js",
+      "mode": "mirror"
+    },
+    {
+      "file": "task-progress/index.js",
+      "source": "packages/dsh-task-progress/index.js",
+      "mode": "adapter",
+      "sourceSha256": "bd6dd92016a059fb08ac7d8db0764337d5d108a8621313cb194880169a7f7e91",
+      "portedSha256": "1fdfb086689b3629fa39e8c4b68dc27eeb59a1ab7831364602d0a906b6293902",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Codex resolves historical MCP-gate blocks after later matching server/tool discovery and sorts unresolved blocks newest first; public DSH counts all recent blocks. This retained functional extension does not change the shared progress engine."
+    },
+    {
+      "file": "task-progress/engine.js",
+      "source": "packages/dsh-task-progress/engine.js",
+      "mode": "mirror"
+    },
+    {
+      "file": "task-progress/index.host.test.js",
+      "source": "packages/dsh-task-progress/index.host.test.js",
+      "mode": "adapter",
+      "sourceSha256": "620f3f5fa17a6aa5f0086267afcaefccdeb60aa5ad8737f03413d298ec53e4f5",
+      "portedSha256": "2e625c6a02aba682b57c3aea4af552f631f92cd21c817b323975332025cb011f",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Portable DSH_SDK_ROOT-based SDK fixture lookup replaces package resolution for the Codex vendored test location."
+    },
+    {
+      "file": "task-progress/engine.test.js",
+      "source": "packages/dsh-task-progress/engine.test.js",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/index.test.mjs",
+      "source": "packages/dsh-verification-ledger/index.test.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/resource.test.mjs",
+      "source": "packages/dsh-verification-ledger/resource.test.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/redaction.mjs",
+      "source": "packages/dsh-governance/redaction.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/tracks.mjs",
+      "source": "packages/dsh-verification-ledger/tracks.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/verification-policy.mjs",
+      "source": "packages/dsh-verification-ledger/verification-policy.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/efficiency.mjs",
+      "source": "packages/dsh-verification-ledger/efficiency.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/event-store.mjs",
+      "source": "packages/dsh-governance/event-store.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/test-runs.mjs",
+      "source": "packages/dsh-verification-ledger/test-runs.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/resource.mjs",
+      "source": "packages/dsh-verification-ledger/resource.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/verification.mjs",
+      "source": "packages/dsh-verification-ledger/verification.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/verification-policy.test.mjs",
+      "source": "packages/dsh-verification-ledger/verification-policy.test.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/policy.mjs",
+      "source": "packages/dsh-verification-ledger/policy.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/index.mjs",
+      "source": "packages/dsh-verification-ledger/index.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/background-checks.test.mjs",
+      "source": "packages/dsh-verification-ledger/background-checks.test.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/verification.test.mjs",
+      "source": "packages/dsh-verification-ledger/verification.test.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/background-checks.mjs",
+      "source": "packages/dsh-verification-ledger/background-checks.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "judge/bridge.py",
+      "source": "packages/dsh-judge/bridge.py",
+      "mode": "mirror"
+    },
+    {
+      "file": "judge/original_judge.py",
+      "source": "packages/dsh-judge/original_judge.py",
+      "mode": "adapter",
+      "sourceSha256": "c69cc07c2460ed8756e51fc1c65b8fc42596496dddfb22012ff37108d6de8c5a",
+      "portedSha256": "e32d7ba1956bc660040ecac2acdf89d6c84fc0e4beb379f2d1b2a719ee77f865",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Codex advisory_decisions helper factors task organization confidence checks and batch source-linked memory findings. This is a retained functional extension to the public DSH judge, not an exact mirror."
+    },
+    {
+      "file": "judge/requirements.txt",
+      "source": "packages/dsh-judge/requirements.txt",
+      "mode": "mirror"
+    },
+    {
+      "file": "judge/runner.mjs",
+      "source": "packages/dsh-judge/runner.mjs",
+      "mode": "adapter",
+      "sourceSha256": "9b5d7b1dfc6a59d2ebaf588c7ca06ec4f9cb740d343a2efd48c5ea2459e3bc16",
+      "portedSha256": "00218b1fb1425d0c89f00caa25afce668393be5d81b83875e3cb51157d606a23",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Vendored registry import and CODEX_WORKBENCH_JUDGE_PYTHON override isolate Codex interpreter selection; default executable-only DSH venv reuse remains."
+    },
+    {
+      "file": "judge/judge-config.mjs",
+      "source": "packages/dsh-governance/judge-config.mjs",
+      "mode": "adapter",
+      "sourceSha256": "ca5635bfd127ab816e865c3a679ed21ef77b62637cb786ff97d751860badf3d3",
+      "portedSha256": "59df08fd38670cef9b0ca2ad547de4b293032d54b96f17a021f171cc9eff29e9",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "CODEX_WORKBENCH_JUDGE_CONFIG replaces DSH/Kilo config overrides; canonical registry and route validation are retained."
+    },
+    {
+      "file": "judge/legacy.mjs",
+      "source": "packages/dsh-governance/legacy.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "judge/judges.json",
+      "source": "packages/dsh-governance/judges.json",
+      "mode": "mirror"
+    },
+    {
+      "file": "memory/host.mjs",
+      "source": "packages/dsh-shared-memory/index.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "reminders/host.mjs",
+      "source": "packages/dsh-memory-reminders/index.mjs",
+      "mode": "adapter",
+      "sourceSha256": "0abe7b8ba5c5145a30ff47aa5d2f1584ed9640a1753ce7e0305f61a6f97f5048",
+      "portedSha256": "04a9a3b6b6e35a60475c6687b9143b0e40ef3ddea18fd0c52ab536cfb3256f1c",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Vendored imports and Codex judge context grounding; required source-linked reviews receive advice even after a negative judge result; full assistant evidence and 12000-character user context are retained."
+    },
+    {
+      "file": "task-organization/evidence.mjs",
+      "source": "packages/dsh-task-organization/evidence.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "task-organization/host.mjs",
+      "source": "packages/dsh-task-organization/index.mjs",
+      "mode": "adapter",
+      "sourceSha256": "fb0332f9169a0bef3ff44eb67676724e8473e5a5de2b1d41bd46a9e4390eea01",
+      "portedSha256": "2dfe74258d3fabaff95faf83c117eea750502091de29f84978c9459d230a0c6d",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Replace DSH Typert transport/owner lookup with Codex host caller binding; suggest method and evidence engine retained."
+    },
+    {
+      "file": "semantic/index.mjs",
+      "source": "packages/dsh-workspace-index/index.mjs",
+      "mode": "adapter",
+      "sourceSha256": "3d539a7985a7b1a6ad3c76eac2e1a0de1c418f9260dfe91003dd8bca97c37eaa",
+      "portedSha256": "8c7ecc9fe6227d6ac533fed9c155796db4600248301ede6077f41d713ec222f8",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Codex transport/schema imports and runtime-artifact exclusions; preserve unchanged indexes without replacing their file or timestamp, while changed-source rebuilds and the original watcher lifecycle remain enabled."
+    },
+    {
+      "file": "semantic/embedding.mjs",
+      "source": "packages/dsh-workspace-index/embedding.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "semantic/client.js",
+      "source": "packages/dsh-workspace-index/client.js",
+      "mode": "mirror"
+    },
+    {
+      "file": "semantic/index.test.mjs",
+      "source": "packages/dsh-workspace-index/index.test.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "semantic/embedding.test.mjs",
+      "source": "packages/dsh-workspace-index/embedding.test.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "verification-ledger/efficiency.test.mjs",
+      "source": "packages/dsh-governance/efficiency.test.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "fallback-memory/memory-preview.mjs",
+      "source": "packages/dsh-governance/memory-preview.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "fallback-memory/memory/lifecycle.mjs",
+      "source": "packages/dsh-governance/memory/lifecycle.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "fallback-memory/memory/readable.mjs",
+      "source": "packages/dsh-governance/memory/readable.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "fallback-memory/memory/view.mjs",
+      "source": "packages/dsh-governance/memory/view.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "fallback-memory/memory/fsanchor.py",
+      "source": "packages/dsh-governance/memory/fsanchor.py",
+      "mode": "mirror"
+    },
+    {
+      "file": "fallback-memory/memory/format.mjs",
+      "source": "packages/dsh-governance/memory/format.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "fallback-memory/memory/index.mjs",
+      "source": "packages/dsh-governance/memory/index.mjs",
+      "mode": "adapter",
+      "sourceSha256": "3abcf96754dca2d30ba1d5bbf462ba7c92aa8f3f9c367e6479f65fbbe75d3c91",
+      "portedSha256": "d75b56cd2bd360b574051b3ba17b68c140eaf4ba747312454bbd59d8b58e51a1",
+      "reviewNote": "Reviewed current DSH and Codex diffs for publication; preserve the explicit adaptationReason functional and host deltas, and retain canonical bind-before-watch cleanup.",
+      "adaptationReason": "Bundled pinned markdown-it import replaces external package resolution; upstream preview bind-before-watch resource cleanup is retained."
+    },
+    {
+      "file": "fallback-memory/memory/model.mjs",
+      "source": "packages/dsh-governance/memory/model.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "memory/cli.mjs",
+      "source": "packages/dsh-shared-memory/cli.mjs",
+      "mode": "mirror"
+    },
+    {
+      "file": "schemastery/COSMOKIT-LICENSE",
+      "source": "npm:@deepseek-ai/cosmokit/LICENSE",
+      "mode": "external",
+      "reason": "Pinned npm dependency, outside DSH engine parity; retain upstream license and provenance."
+    },
+    {
+      "file": "markdown-it/package.json",
+      "source": "npm:markdown-it@14.3.3/package.json",
+      "mode": "external",
+      "reason": "Pinned npm dependency, outside DSH engine parity; retain upstream license and provenance."
+    },
+    {
+      "file": "markdown-it/LICENSE",
+      "source": "npm:markdown-it@14.3.3/LICENSE",
+      "mode": "external",
+      "reason": "Pinned npm dependency, outside DSH engine parity; retain upstream license and provenance."
+    },
+    {
+      "file": "markdown-it/dist/markdown-it.js",
+      "source": "npm:markdown-it@14.3.3/dist/markdown-it.js",
+      "mode": "external",
+      "reason": "Pinned npm dependency, outside DSH engine parity; retain upstream license and provenance."
+    }
+  ]
+}

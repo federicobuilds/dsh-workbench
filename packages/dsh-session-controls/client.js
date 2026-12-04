@@ -102,9 +102,17 @@ window.__ModuleLoader__.load({
 
       const blockedSet = ['refused','denied','blocked','request-denied','fail'];
       const rows = (data?.decisions ?? []).filter(event => filter === 'all' || (filter === 'blocked' ? blockedSet.includes(event.decision) : event.kind === filter));
-      const titleOf = event => `${event.kind === 'judge' ? 'Judge' : event.kind === 'dispatch' ? 'Worker dispatch' : event.kind === 'mcp-gate' ? 'MCP gate' : event.kind === 'check' ? 'Check' : event.kind === 'resource' ? 'Resource' : event.kind === 'efficiency' ? 'Efficiency' : event.kind === 'review' ? 'Review' : event.kind} · ${event.decision}`;
+      const actorOf = event => ({
+        'dsh-validator': 'DSH validator', 'dsh-policy': 'DSH policy', 'judge-adapter': 'Judge adapter',
+        'advisory-router': 'Advisory judge',
+      })[event.actor];
+      const backendOf = event => ({ 'clef-flash': 'Clef-Flash', jev: 'Jev' })[event.judge];
+      const titleOf = event => `${event.kind === 'judge' ? (actorOf(event) ?? backendOf(event) ?? (event.tool === 'dsh_decision' ? 'Advisory judge' : 'Judge')) : event.kind === 'dispatch' ? (actorOf(event) ?? 'Worker dispatch') : event.kind === 'mcp-gate' ? 'MCP gate' : event.kind === 'check' ? 'Check' : event.kind === 'resource' ? 'Resource' : event.kind === 'efficiency' ? 'Efficiency' : event.kind === 'review' ? 'Review' : event.kind} · ${event.decision}`;
       const trackLabel = data?.track ? `Workers: ${data.track[0].toUpperCase() + data.track.slice(1)}${data.inheritedTrack ? ' (inherited)' : ''}` : 'Workers: Default';
       const blockedCount = data?.counts?.blocked ?? 0;
+      const latestDispatch = data?.decisions?.find(event => event.kind === 'dispatch' && event.decision !== 'requested');
+      const stoppedBy = latestDispatch?.decision === 'refused'
+        ? actorOf(latestDispatch) ?? 'DSH dispatch' : null;
       const roleLabel = data?.availableRoles?.find(role => role.id === data.preset)?.label ?? data?.preset ?? 'Standard';
       const indexError = data?.workspaceIndex?.status === 'error' || data?.workspaceIndex?.status === 'corrupt';
       const corrupt = data?.workspaceIndex?.status === 'corrupt' || data?.workspaceIndex?.reason === 'corrupt-index';
@@ -114,7 +122,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'kh-mark', 'data-error': Boolean(!data?.logReady || indexError), 'aria-hidden': true }),
           h('span', { className: 'kh-pill' }, `Role: ${roleLabel}`),
           h('span', { className: 'kh-pill' }, trackLabel),
-          blockedCount > 0 && h('span', { className: 'kh-pill', 'data-alert': true }, `Blocked: ${blockedCount}`),
+          blockedCount > 0 && h('span', { className: 'kh-pill', 'data-alert': true }, stoppedBy ? `Dispatch stopped · ${stoppedBy}` : `Blocked: ${blockedCount}`),
           indexError && h('span', { className: 'kh-pill', 'data-corrupt': true }, corrupt ? 'Index: Corrupt' : 'Index: Error')),
         open && h('div', { className: 'kh-panel', id: `kh-panel-${sessionId}` },
           h('header', { className: 'kh-head' },
@@ -141,7 +149,7 @@ window.__ModuleLoader__.load({
           data?.decisions?.length > 0 && h('div', { className: 'kh-events' }, rows.length ? rows.map(event => h('article', { className: 'kh-event', key: event.id, 'data-block': blockedSet.includes(event.decision) },
             h('div', { className: 'kh-event-head' }, h('span', null, titleOf(event)), h('time', { className: 'kh-time', dateTime: new Date(event.ts ?? 0).toISOString() }, event.ts ? new Date(event.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '')),
             h('p', { className: 'kh-reason' }, event.reason ?? 'No reason recorded.'),
-            h('div', { className: 'kh-details kh-mono' }, [event.unit, event.seat, event.childId ? `Worker ${event.childId}` : null, event.judge, event.requestedTier && event.tier ? `Requested ${event.requestedTier} → required ${event.tier}` : event.tier ? `Tier ${event.tier}` : null, event.declaredRisk && event.risk ? `Declared ${event.declaredRisk} → judged ${event.risk}` : event.risk ? `Risk ${event.risk}` : null, event.tool ? `Tool: ${event.tool}` : null].filter(Boolean).join(' · ')))) : h('div', { className: 'kh-empty' }, data?.logReady ? 'No matching decisions recorded in this session yet.' : 'Decisions cannot be read until the shared store is available.'))));
+            h('div', { className: 'kh-details kh-mono' }, [event.unit, event.seat, event.childId ? `Worker ${event.childId}` : null, backendOf(event) ? backendOf(event) + (event.responded === false ? ' configured' : '') : null, event.model && event.model !== event.judge ? event.model : null, event.approval === 'human-allowed-once' ? 'Human override approved once' : null, event.requestedTier && event.tier ? `Requested ${event.requestedTier} → required ${event.tier}` : event.tier ? `Tier ${event.tier}` : null, event.declaredRisk && event.risk ? `Declared ${event.declaredRisk} → judged ${event.risk}` : event.risk ? `Risk ${event.risk}` : null, event.tool ? `Tool: ${event.tool}` : null, event.callId ? `Call ${event.callId}` : null].filter(Boolean).join(' · ')))) : h('div', { className: 'kh-empty' }, data?.logReady ? 'No matching decisions recorded in this session yet.' : 'Decisions cannot be read until the shared store is available.'))));
     }
     return {
       inject: ['slots', 'remote'],

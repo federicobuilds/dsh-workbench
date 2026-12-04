@@ -22,12 +22,13 @@ const assignmentFor = (ctx, presetId) => roleModelOverrides(ctx)?.assignments[ca
 const assignmentKey = (presetId, assignment) => `${canonicalPresetId(presetId)}\0${assignment.target}\0${assignment.variant ?? ''}`;
 export const CATALOG_MODEL_ALIASES = Object.freeze({
   'deepseek/deepseek-v4.1-flash-1017': Object.freeze(['deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v3.2', 'google/gemini-3.6-flash']),
-  'moonshotai/kimi-k3.1-pro': Object.freeze(['moonshotai/kimi-k3', 'moonshotai/kimi-k2.5', 'qwen/qwen3.8-2.4t-a95b']),
   'openai/gpt-6.1-terra': Object.freeze(['openai/gpt-6.1-sol']),
+  'moonshotai/kimi-k3.1-pro': Object.freeze(['moonshotai/kimi-k3', 'moonshotai/kimi-k2.5', 'qwen/qwen3.8-2.4t-a95b']),
 });
 export const unknownModel = error => error?.code === 'UNKNOWN_MODEL' || /has no configured model/i.test(error?.message ?? '');
 
 const sessionRoleOverrides = new Map();
+const appliedRoleModels = new WeakMap();
 const pickerListWrapper = Symbol.for('@dsh-workbench/dsh-governance/picker-list');
 let roleProjectionReady;
 const roleSchema = { parse(value) {
@@ -59,7 +60,7 @@ export function getSessionRole(sessionId, fallbackPreset = null) {
 
 export async function selectionFor(assignment, resolveModelInfo) {
   const split = assignment.target.indexOf('/');
-  if (!/^[^/\s]+\/[^/\s]+(?:\/[^/\s]+)*$/.test(assignment.target)) throw new Error('Invalid assigned model identifier');
+  if (!/^[^/\s]+\/(?:[^/\s]+(?: [^/\s]+)*)(?:\/[^/\s]+)*$/.test(assignment.target)) throw new Error('Invalid assigned model identifier');
   const provider = assignment.target.slice(0, split);
   const model = assignment.target.slice(split + 1);
   const selection = { provider, model };
@@ -111,6 +112,7 @@ export async function switchSessionRole(ctx, agent, roleId) {
   if (!roleProjectionReady) throw new Error('Session role state unavailable');
   await roleProjectionReady;
   const { appendPluginRecord } = await import('@deepseek-ai/dsh-session');
+  const publication = roleModelOverrides(ctx);
   const assignment = assignmentFor(ctx, roleId) ?? (known?.target ? { target: known.target, variant: null } : null);
   if (assignment) {
     if (!agent?.model?.select) throw new Error('Agent model selector unavailable');
@@ -122,6 +124,7 @@ export async function switchSessionRole(ctx, agent, roleId) {
   }
   appendPluginRecord(agent.session, 'plugin:dsh-governance/role', { roleId });
   sessionRoleOverrides.set(sessionId, roleId);
+  if (assignment) appliedRoleModels.set(agent, { key: assignmentKey(roleId, assignment), publication });
   return { roleId, model: agent?.model?.current?.() ?? null };
 }
 
@@ -145,7 +148,7 @@ export function applyBindings(ctx) {
   }
   const projections = ctx.get('sessionProjections');
   roleProjectionReady = projections?.register ? Promise.all([projections.register(ROLE_PROJECTION), projections.register(LEGACY_ROLE_PROJECTION)]) : undefined;
-  const applied = new WeakMap();
+  const applied = appliedRoleModels;
   const pending = new WeakMap();
   async function assign(agent, presetId) {
     presetId = canonicalPresetId(presetId);

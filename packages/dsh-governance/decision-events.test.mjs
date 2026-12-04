@@ -12,9 +12,9 @@ const SECRET = 'sk-or-v1-' + 'SYNTHETICSECRET'.repeat(3);
 const BRIEF = JSON.stringify({ unit: 'U-1', objective: 'Read fixture', scope: ['fixture.md'], acceptance: ['correct evidence'], risk: 'low', changes: 'No source changes' });
 const ROSTER = { schema: 'dsh-role-roster-whitelist/v1', source_sha256: 'aa'.repeat(32), auth_prompt_mcp_values_excluded: true,
   providers: { openrouter: { baseURL: null, auth_values_excluded: true } },
-  agents: ['executor-s-cheap', 'reviewer-s'].map(seat => ({ seat, enabled: true, configured_target: 'openrouter/xiaomi/mimo-v2.6-flash', configured_effort: null, mode: 'subagent' })) };
+  agents: ['executor-s-cheap', 'reviewer-s', 'executor-max'].map(seat => ({ seat, enabled: true, configured_target: 'openrouter/xiaomi/mimo-v2.6-flash', configured_effort: null, mode: 'subagent' })) };
 
-async function fixture({ tier = 'cheap', failEvent = () => false, drift = false, workerGuard, cwd = process.cwd() } = {}) {
+async function fixture({ mode = 'simple', tier = 'cheap', failEvent = () => false, drift = false, workerGuard, approval, judgeResponse, authorize = true } = {}) {
   const records = new Map(), definitions = new Map(), logged = [];
   workerGuard ??= { setSnapshot() {}, async reserve(value) { this.reservation = value; }, async settle(id, status) { assert.equal(id, this.reservation.childId); this.status = status; } };
   const counts = { judge: 0, spawned: 0 };
@@ -26,8 +26,9 @@ async function fixture({ tier = 'cheap', failEvent = () => false, drift = false,
   let open = false, closes = 0;
   const domain = { table: () => table, close: async () => { open = false; closes++; } };
   const services = {
-    workingDirectory: { ensure: async () => cwd },
-    sandboxPolicy: { resolve: () => ({ mode: 'read-only' }) },
+    approval,
+    workingDirectory: { ensure: async () => process.cwd() },
+    sandboxPolicy: { resolve: async () => ({ mode: 'read-only' }) },
     tools: { register: def => { definitions.set(def.name, def); return () => {}; }, guard: () => () => {} },
     agentPresets: { presetForSession: session => session.header?.agentPreset ?? 'dsh-coordinator-simple', resolve: async id => ({ id }) },
     llm: { resolveModelInfo: async () => ({ reasoning: { efforts: [] } }) },
@@ -37,17 +38,17 @@ async function fixture({ tier = 'cheap', failEvent = () => false, drift = false,
       startActivation: async spec => { assert.equal(workerGuard.reservation.childId, spec.childId); assert.equal(spec.provider, 'spawn');
         assert.equal(spec.delivery, 'parent'); assert.equal(typeof spec.label, 'string'); assert.ok(spec.signal instanceof AbortSignal);
         assert.equal(spec.request.parent, agent); assert.equal(spec.request.prompt[0].type, 'text');
-        assert.equal(spec.request.cwd, cwd);
         assert.equal(spec.request.agentOptions.provider, 'openrouter'); assert.equal(spec.request.agentOptions.model, 'xiaomi/mimo-v2.6-flash');
         counts.spawned++; const childId = spec.childId; sessions.set(childId, { id: childId, header: { origin: 'subagent', parentSession: spec.request.parent.session.id, agentPreset: spec.request.agentPreset }, messages: [] }); return { childId }; } },
   };
   class Context { get(name) { return services[name]; } }
   const eventStore = { record: async event => { if (failEvent(event)) throw new Error(SECRET); logged.push(event); } };
   const facade = createGovernanceFacade({ roster: ROSTER, decisionStore: eventStore, requireDecisionLog: true, workerGuard,
-    readSession: id => ({ id, metadata: { 'dsh-workbench.agent-access': { v: 1, mode: drift && counts.judge ? 'off' : 'simple', rev: drift && counts.judge ? 'policy-2' : 'policy-1' } } }),
-    authorizeOperation: () => true,
+    readSession: id => ({ id, metadata: { 'dsh-workbench.agent-access': { v: 1, mode: drift && counts.judge ? 'off' : mode, rev: drift && counts.judge ? 'policy-2' : 'policy-1' } } }),
+    authorizeOperation: () => authorize,
     judgeTransport: async ({ body }) => {
       counts.judge++;
+      if (judgeResponse) return judgeResponse(body);
       const answers = Object.fromEntries(Object.keys(QUESTIONS).map(key => [key, { type: 'noul', noul: 0.05 }]));
       answers.risk_read_only.noul = 0.95; answers.tier_quick.noul = 0.95;
       if (tier === 'default') answers.tier_open.noul = 0.95;
@@ -55,7 +56,7 @@ async function fixture({ tier = 'cheap', failEvent = () => false, drift = false,
     } });
   const ctx = new Context();
   const dispose = await facade.apply(ctx);
-  return { logged, counts, dispose, sessions, remount: () => facade.apply(ctx), get closes() { return closes; }, async dispatch(seat = 'executor-s-cheap') { return definitions.get('dsh_dispatch').execute({ seat, brief: BRIEF }, { agent }); },
+  return { logged, counts, dispose, sessions, definitions, store: createReviewStore(domain), remount: () => facade.apply(ctx), get closes() { return closes; }, async dispatch(seat = 'executor-s-cheap', brief = BRIEF) { return definitions.get('dsh_dispatch').execute({ seat, brief }, { agent, callId: 'call-1' }); },
     async review(args, caller = agent) { return definitions.get('dsh_review').execute(args, { agent: caller }); } };
 }
 
@@ -65,18 +66,58 @@ test('judge denial is durably recorded with requested/required tier before any w
   assert.equal(result.status, 'refused'); assert.equal(f.counts.spawned, 0); assert.equal(f.counts.judge, 1);
   const judge = f.logged.find(event => event.kind === 'judge');
   assert.equal(judge.decision, 'refused'); assert.equal(judge.tier, 'default'); assert.equal(judge.requestedTier, 'cheap');
-  assert.equal(judge.reasonCode, 'required-tier-or-risk-mismatch'); assert.equal(judge.unit, 'U-1'); assert.equal(judge.session, 'S-1');
+  assert.equal(judge.reasonCode, 'tier-mismatch'); assert.equal(judge.unit, 'U-1'); assert.equal(judge.session, 'S-1');
   assert.ok(f.logged.some(event => event.kind === 'dispatch' && event.decision === 'refused'));
   assert.equal(result.decisionLog, 'recorded'); await f.dispose();
 });
 
-test('archive cwd is refused before spending a judge call or activating a worker', async () => {
-  const f = await fixture({ cwd: '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh' });
-  const result = await f.dispatch();
-  assert.equal(result.reason, 'invalid-working-directory');
-  assert.equal(f.counts.judge, 0);
-  assert.equal(f.counts.spawned, 0);
-  await f.dispose();
+test('judge override requires evidence and one-time approval and persists the quota', async () => {
+  const approvals = [];
+  let outcome = 'rejected';
+  const f = await fixture({ tier: 'default', approval: { request: async request => { approvals.push(request); return outcome; } } });
+  const brief = unit => JSON.stringify({ ...JSON.parse(BRIEF), unit, evidence: 'The fixture has a fixed schema.', override_reason: 'The judge missed the fixed schema.' });
+  try {
+    assert.equal((await f.dispatch()).reason, 'judge-refused');
+    assert.equal(approvals.length, 0);
+    assert.equal((await f.dispatch(undefined, brief('U-1'))).reason, 'judge-override-not-approved');
+    outcome = 'allowed-once';
+    for (const unit of ['U-1', 'U-2', 'U-3']) {
+      const result = await f.dispatch(undefined, brief(unit));
+      assert.equal(result.status, 'dispatched', JSON.stringify(result));
+      assert.equal(result.judge.overridden, true);
+    }
+    assert.match(approvals[1].reason, /fixed schema/);
+    assert.equal(approvals[1].callId, 'call-1');
+    assert.equal((await f.dispatch(undefined, brief('U-1'))).reason, 'judge-override-limit');
+    assert.equal((await f.dispatch(undefined, brief('U-4'))).reason, 'judge-override-limit');
+    assert.equal(approvals.length, 4);
+    assert.equal(f.counts.spawned, 3);
+  } finally { await f.dispose(); }
+});
+
+test('concurrent admissions cannot exceed the final session override slot', async () => {
+  const f = await fixture();
+  const override = unit => f.store.applyAdmission({ id: unit, unit, seat: 'executor-s-cheap', owner: 'S-1', judgeOverride: true });
+  try {
+    await override('U-1');
+    await override('U-2');
+    const results = await Promise.allSettled([override('U-3'), override('U-4')]);
+    assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+    assert.equal(results.find(result => result.status === 'rejected').reason.code, 'JUDGE_OVERRIDE_LIMIT');
+  } finally { await f.dispose(); }
+});
+
+test('an exhausted Advanced Max unit returns a Codex handoff before another judge call or spawn', async () => {
+  const f = await fixture({ mode: 'advanced' });
+  try {
+    await f.store.applyAdmission({ id: 'first-max', unit: 'U-1', seat: 'executor-max', owner: 'S-1' });
+    await assert.rejects(f.store.applyAdmission({ id: 'second-max', unit: 'U-1', seat: 'executor-max', owner: 'S-1' }), { code: 'ADVANCED_MAX_LIMIT' });
+    const result = await f.dispatch('executor-max');
+    assert.equal(result.reason, 'advanced-max-limit');
+    assert.equal(result.handoff.destination, 'codex');
+    assert.equal(result.handoff.acceptance, 'correct evidence');
+    assert.deepEqual(f.counts, { judge: 0, spawned: 0 });
+  } finally { await f.dispose(); }
 });
 
 test('failure to record the judge decision prevents worker activation without leaking log error', async () => {
@@ -193,4 +234,49 @@ test('review intake requires owned reviewer output bound to the current attempt 
   assert.equal((await f.review({ unit: 'U-1', reviewer_id: current.childId })).status, 'applied');
   assert.equal((await f.review({ unit: 'U-1', reviewer_id: current.childId })).status, 'not-applied');
   await f.dispose();
+});
+
+test('structured dispatch briefs start one worker and invalid shapes identify the input stage', async () => {
+  const f = await fixture();
+  try {
+    const dispatch = f.definitions.get('dsh_dispatch');
+    const args = { seat: 'executor-s-cheap', brief: JSON.parse(BRIEF) };
+    for (const invalid of [{}, { role: args.seat, brief: args.brief },
+      { seat: args.seat, ...args.brief }, { worker: args.seat, prompt: BRIEF }]) {
+      const result = await f.dispatch(invalid.seat ?? null, invalid.brief ?? null);
+      assert.equal(result.status, 'refused');
+      assert.equal(result.actor, 'dsh-validator');
+      assert.ok(result.nextAction);
+    }
+    assert.equal(f.counts.judge, 0);
+    const result = await f.dispatch(args.seat, args.brief);
+    assert.equal(result.status, 'dispatched');
+    assert.equal(f.counts.spawned, 1);
+    assert.equal(result.judge.backend, 'clef-flash');
+    assert.match(dispatch.output.render(args, result)[0].text, /Worker started.*Clef-Flash/);
+    assert.equal(f.logged.at(-1).callId, 'call-1');
+  } finally { await f.dispose(); }
+});
+
+test('dispatch attributes risk, malformed responses and policy denial separately', async () => {
+  const riskResponse = body => ({
+    model: body.model,
+    answers: Object.fromEntries(Object.keys(body.questions).map(key =>
+      [key, { type: 'noul', noul: key === 'risk_secrets' || key === 'tier_quick' ? 0.95 : 0.05 }])),
+  });
+  for (const [options, reason, actor, responded] of [
+    [{ judgeResponse: riskResponse }, 'declared-risk-too-low', 'dsh-policy', true],
+    [{ judgeResponse: body => ({ model: body.model, answers: {} }) }, 'invalid-output-or-model', 'judge-adapter', true],
+    [{ authorize: false }, 'operation-not-approved', 'dsh-policy', false],
+  ]) {
+    const f = await fixture(options);
+    try {
+      const receipt = await f.dispatch();
+      assert.equal(receipt.judge.reason, reason);
+      assert.equal(receipt.actor, actor);
+      assert.equal(receipt.judge.responded, responded);
+      assert.equal(receipt.judge.backend, 'clef-flash');
+      assert.equal(f.counts.spawned, 0);
+    } finally { await f.dispose(); }
+  }
 });

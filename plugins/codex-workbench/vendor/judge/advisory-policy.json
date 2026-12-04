@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "status": "calibrated-synthetic",
+  "task": {
+    "related_yes": 0.5,
+    "related_no": 0.4,
+    "independent_yes": 0.45,
+    "independent_no": 0.3,
+    "candidate_yes": 0.75,
+    "candidate_no": 0.25
+  },
+  "memory": {
+    "retain_yes": 0.65
+  },
+  "calibrationCases": 16,
+  "heldOutCases": 16,
+  "method": "Calibration labels only; 3x cost for incorrect recommendations versus missed suggestions. Prefer original thresholds on ties. Confidence is not accuracy."
+}

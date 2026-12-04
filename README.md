@@ -1,6 +1,22 @@
 # DSH Workbench
 
-DSH Workbench provides 28 plugins for DeepSeek Harness 0.2.2-rc.1. The collection includes session editing and deletion, workspace search and placement, role and worker governance, progress indicators, and macOS computer-use guidance. Browse the [package catalog](site/index.json) or the README in each package.
+DSH Workbench provides 29 plugins for DeepSeek Harness 0.2.2-rc.3. The collection includes session editing and deletion, workspace search and placement, role and worker governance, progress indicators, and macOS computer-use guidance. Browse the [package catalog](site/index.json) or the README in each package.
+
+## Codex Workbench
+
+The complete Codex 0.2.0 distribution lives in [`plugins/codex-workbench`](plugins/codex-workbench). It includes shared project memory and reminders, persistent weighted task progress with the original clock and controls in a side panel, verification evidence, local semantic search, and advisory Judge/task organization. Codex task state belongs to the Codex chat; only project memory is shared with DSH and Kilo. The Judge receives bounded context packets. DSH worker/model routing is host specific.
+
+Use macOS or Linux with a POSIX shell and Node.js 24.9 or later. Windows hook installation is not supported. From this checkout:
+
+```sh
+npm ci --ignore-scripts --prefix plugins/codex-workbench
+npm run build:codex
+node scripts/install-codex-workbench.mjs
+```
+
+The installer registers a local Codex marketplace, installs the plugin and registers its user hooks. Review and trust those hooks in Codex Settings, then start a new chat. The repository also exposes a native marketplace at `.agents/plugins/marketplace.json`. The progress tool returns the persistent panel URL. Configure local Ollama and the optional Python Judge separately; credentials and private state are never shipped. See the [full runtime guide](plugins/codex-workbench/README.md).
+
+The optional macOS independent memory-maintenance service is installed separately with `node scripts/install-codex-memory-reliability.mjs`; inspect its options before running it. This uses launchd and requires macOS. Publishing or testing this repository does not install that service.
 
 ## Conversation and research plugins
 
@@ -14,7 +30,7 @@ DSH Workbench provides 28 plugins for DeepSeek Harness 0.2.2-rc.1. The collectio
 
 ## Install
 
-Use an existing compatible DSH profile, Node.js 24.9 or later, npm and tar. The installer selects 26 packages on Linux and adds the two native guidance plugins on macOS for a total of 28. The macOS guidance requires the upstream DSH CUA bundle.
+Use an existing compatible DSH profile, Node.js 24.9 or later, npm and tar. The installer selects 27 packages on Linux and adds the two native guidance plugins on macOS for a total of 29. The macOS guidance requires the upstream DSH CUA bundle.
 
 Close DSH and try the installer with a disposable profile first. Run the command from the Workbench source checkout:
 
@@ -49,6 +65,10 @@ npm run pack:release -- /absolute/path/to/release-archives
 `npm run build` rebuilds the Message Edit host and client bundles from the included modified chat source. The smoke test installs the generated archives twice in a temporary profile, checks imports and verifies selected tools and services without model calls. To test against macOS Desktop’s embedded SDK, set `DSH_SDK_ROOT` to `/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh`. The script reads the archive through Electron’s Node mode.
 
 Use `DSH_TEST_OLLAMA=1` to include the live loopback embedding tests with a local Ollama model. For the optional Message Edit browser suite, see its [test instructions](packages/dsh-message-edit/VERIFICATION.md).
+
+## Keeping the runtimes aligned
+
+Keep DSH sources, their Codex counterparts and the relevant GitHub repository current in the same change. There is no scheduled sync job. Run `npm run sync:check` and `npm run test:sync`; use `npm run sync:engines` to refresh exact engine mirrors. Host adapters require explicit reviewed acceptance with a reason, rather than automatic overwrite. The manifest in `config/shared-engines.json` and vendor provenance distinguish exact mirrors, runtime adapters and npm dependencies. CI checks every push and pull request. See [source refresh notes](docs/source-refresh-2026-12-04.md). MCP sources use their own reviewed source-sync manifests in MCP Toolbox.
 
 ## Licensing
 

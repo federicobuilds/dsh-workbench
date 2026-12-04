@@ -1,0 +1,20 @@
+{
+  "name": "federico-workbench",
+  "interface": {
+    "displayName": "Federico Workbench"
+  },
+  "plugins": [
+    {
+      "name": "codex-workbench",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex-workbench"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

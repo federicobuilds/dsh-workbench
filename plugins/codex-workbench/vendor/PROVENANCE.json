@@ -1,0 +1,443 @@
+{
+  "license": "AGPL-3.0-only",
+  "files": [
+    {
+      "file": "progress.js",
+      "source": "packages/dsh-task-progress/engine.js",
+      "sourceSha256": "74f210268eaa78dd1bb47489dd99c6e8a44ce671b24af9bd87c3a2deabc3cfc4",
+      "sha256": "74f210268eaa78dd1bb47489dd99c6e8a44ce671b24af9bd87c3a2deabc3cfc4",
+      "modified": false
+    },
+    {
+      "file": "memory/memory.mjs",
+      "source": "packages/dsh-shared-memory/memory.mjs",
+      "sourceSha256": "1d2cd254bd5447a4d32e194cc4421b60f7d1c64bfb8b83c4f23556ea9c93f57d",
+      "sha256": "26ca51c958c28f68bd02340cebc616b1bc3df5a01d718761a822d11aae976080",
+      "modified": true
+    },
+    {
+      "file": "memory/html-memory.mjs",
+      "source": "packages/dsh-shared-memory/html-memory.mjs",
+      "sourceSha256": "cadd6c7915c90527a91fd5a442a4e32fa321708e421df8a368630f5049ff489c",
+      "sha256": "cadd6c7915c90527a91fd5a442a4e32fa321708e421df8a368630f5049ff489c",
+      "modified": false
+    },
+    {
+      "file": "memory/html-record.mjs",
+      "source": "packages/dsh-shared-memory/html-record.mjs",
+      "sourceSha256": "d82a345b0f052a8a77f56588015cb834d3247ba1c605b611538325d0a32d8835",
+      "sha256": "d82a345b0f052a8a77f56588015cb834d3247ba1c605b611538325d0a32d8835",
+      "modified": false
+    },
+    {
+      "file": "memory/html-store.py",
+      "source": "packages/dsh-shared-memory/html-store.py",
+      "sourceSha256": "9ee761691378aa649eedd4c921e96503b9dcb9bff71bfafb904b8a5142760aa3",
+      "sha256": "9ee761691378aa649eedd4c921e96503b9dcb9bff71bfafb904b8a5142760aa3",
+      "modified": false
+    },
+    {
+      "file": "reminders/project-store.mjs",
+      "source": "packages/dsh-memory-reminders/project-store.mjs",
+      "sourceSha256": "4e50c29f9f03af6610d18c0e639a9eaa481f814d06950706d1928e1b1f8892a6",
+      "sha256": "12f373bbde602f77af4d0ca6af41838a3eca808b171cf857907f67c8d59dea01",
+      "modified": true
+    },
+    {
+      "file": "reminders/reminders.mjs",
+      "source": "packages/dsh-memory-reminders/reminders.mjs",
+      "sourceSha256": "ce0127f2cbf9d63c5aefe5bcf36c91d1259ee4e1b1e48405316a3496b75342b3",
+      "sha256": "96529d3d2854cb5f34c9cc254929cade8d8c6139ba4680441bc39a3b95ba71ee",
+      "modified": true
+    },
+    {
+      "file": "redaction.mjs",
+      "source": "packages/dsh-governance/redaction.mjs",
+      "sourceSha256": "ea8e0b67c46814d522810a4bf777c8d57227fb78f53725ce9a8c3dc941907904",
+      "sha256": "ea8e0b67c46814d522810a4bf777c8d57227fb78f53725ce9a8c3dc941907904",
+      "modified": false
+    },
+    {
+      "file": "task-progress/client.js",
+      "source": "packages/dsh-task-progress/client.js",
+      "sourceSha256": "b51db61e65af832990dea5d6d2063b1ad7b6e634b3dc8a5d2e7be58e7a239119",
+      "sha256": "b51db61e65af832990dea5d6d2063b1ad7b6e634b3dc8a5d2e7be58e7a239119",
+      "modified": false
+    },
+    {
+      "file": "task-progress/remote.js",
+      "source": "packages/dsh-task-progress/remote.js",
+      "sourceSha256": "fb644a75dcb4adf1ee804ad62d400864e835640d8b7861a4866ef1798c9fe6ac",
+      "sha256": "fb644a75dcb4adf1ee804ad62d400864e835640d8b7861a4866ef1798c9fe6ac",
+      "modified": false
+    },
+    {
+      "file": "task-progress/index.js",
+      "source": "packages/dsh-task-progress/index.js",
+      "sourceSha256": "bd6dd92016a059fb08ac7d8db0764337d5d108a8621313cb194880169a7f7e91",
+      "sha256": "1fdfb086689b3629fa39e8c4b68dc27eeb59a1ab7831364602d0a906b6293902",
+      "modified": true
+    },
+    {
+      "file": "task-progress/engine.js",
+      "source": "packages/dsh-task-progress/engine.js",
+      "sourceSha256": "74f210268eaa78dd1bb47489dd99c6e8a44ce671b24af9bd87c3a2deabc3cfc4",
+      "sha256": "74f210268eaa78dd1bb47489dd99c6e8a44ce671b24af9bd87c3a2deabc3cfc4",
+      "modified": false
+    },
+    {
+      "file": "task-progress/index.host.test.js",
+      "source": "packages/dsh-task-progress/index.host.test.js",
+      "sourceSha256": "620f3f5fa17a6aa5f0086267afcaefccdeb60aa5ad8737f03413d298ec53e4f5",
+      "sha256": "2e625c6a02aba682b57c3aea4af552f631f92cd21c817b323975332025cb011f",
+      "modified": true
+    },
+    {
+      "file": "task-progress/engine.test.js",
+      "source": "packages/dsh-task-progress/engine.test.js",
+      "sourceSha256": "d5663c7d27d69bf3817042dcdc87cef236cdbb3d1cd521e196daf49a88ac3d24",
+      "sha256": "d5663c7d27d69bf3817042dcdc87cef236cdbb3d1cd521e196daf49a88ac3d24",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/index.test.mjs",
+      "source": "packages/dsh-verification-ledger/index.test.mjs",
+      "sourceSha256": "dcb9bf776aa06faf6e987a0c3c5a81042774f317f4b629edd960fcc857e1d688",
+      "sha256": "dcb9bf776aa06faf6e987a0c3c5a81042774f317f4b629edd960fcc857e1d688",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/resource.test.mjs",
+      "source": "packages/dsh-verification-ledger/resource.test.mjs",
+      "sourceSha256": "54452c453d8b62bc6c07e90a391c3f1dd29611b40f51dc056dda39a22cd3f61e",
+      "sha256": "54452c453d8b62bc6c07e90a391c3f1dd29611b40f51dc056dda39a22cd3f61e",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/redaction.mjs",
+      "source": "packages/dsh-governance/redaction.mjs",
+      "sourceSha256": "ea8e0b67c46814d522810a4bf777c8d57227fb78f53725ce9a8c3dc941907904",
+      "sha256": "ea8e0b67c46814d522810a4bf777c8d57227fb78f53725ce9a8c3dc941907904",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/tracks.mjs",
+      "source": "packages/dsh-verification-ledger/tracks.mjs",
+      "sourceSha256": "06c52e7102efa9e814efb3faad4baeb0cdf1c202863c4a741b563bc9520cd190",
+      "sha256": "06c52e7102efa9e814efb3faad4baeb0cdf1c202863c4a741b563bc9520cd190",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/verification-policy.mjs",
+      "source": "packages/dsh-verification-ledger/verification-policy.mjs",
+      "sourceSha256": "62930b09e41a513db638e9fe08ea3fb127c69986a39bd2aa0f157f74b491dc41",
+      "sha256": "62930b09e41a513db638e9fe08ea3fb127c69986a39bd2aa0f157f74b491dc41",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/efficiency.mjs",
+      "source": "packages/dsh-verification-ledger/efficiency.mjs",
+      "sourceSha256": "2a47e902344609511b802c4e6f5bc3bc2aeefc5ffa05a158e8d742e0dcc1b021",
+      "sha256": "2a47e902344609511b802c4e6f5bc3bc2aeefc5ffa05a158e8d742e0dcc1b021",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/event-store.mjs",
+      "source": "packages/dsh-governance/event-store.mjs",
+      "sourceSha256": "0049503ca0594f572a4f53691f7bdbff3426b63f5e3378f4387132a906e374ff",
+      "sha256": "0049503ca0594f572a4f53691f7bdbff3426b63f5e3378f4387132a906e374ff",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/test-runs.mjs",
+      "source": "packages/dsh-verification-ledger/test-runs.mjs",
+      "sourceSha256": "a1a2f348b904e62e75e3672d3f684d2ca0393ffeb4588a41d6e1eeeb7aecc076",
+      "sha256": "a1a2f348b904e62e75e3672d3f684d2ca0393ffeb4588a41d6e1eeeb7aecc076",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/resource.mjs",
+      "source": "packages/dsh-verification-ledger/resource.mjs",
+      "sourceSha256": "f4e97b8db1d642770cb07dc5cbaab5e06364057e9f63731e9c3ae82148b06b21",
+      "sha256": "f4e97b8db1d642770cb07dc5cbaab5e06364057e9f63731e9c3ae82148b06b21",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/verification.mjs",
+      "source": "packages/dsh-verification-ledger/verification.mjs",
+      "sourceSha256": "1fd7c5f3c7f7eeb2d2c8fca00b98aa90db74b48c55d9681e792a4a7eceae08d0",
+      "sha256": "1fd7c5f3c7f7eeb2d2c8fca00b98aa90db74b48c55d9681e792a4a7eceae08d0",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/verification-policy.test.mjs",
+      "source": "packages/dsh-verification-ledger/verification-policy.test.mjs",
+      "sourceSha256": "73d3561b22bca1a5300b1b7740f09d6a9af06a74ea5e06e79c3ec47a0d97d30a",
+      "sha256": "73d3561b22bca1a5300b1b7740f09d6a9af06a74ea5e06e79c3ec47a0d97d30a",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/policy.mjs",
+      "source": "packages/dsh-verification-ledger/policy.mjs",
+      "sourceSha256": "61a9bb5a8dcd46ef11e3ab7b6d8cf11de3b90f17e4b2b1025beaecacf54b525d",
+      "sha256": "61a9bb5a8dcd46ef11e3ab7b6d8cf11de3b90f17e4b2b1025beaecacf54b525d",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/index.mjs",
+      "source": "packages/dsh-verification-ledger/index.mjs",
+      "sourceSha256": "ba60b4f71d7011be92bbe7ee7ef454d33f9771f0d0ce23bd1d8d838f0ac3b425",
+      "sha256": "ba60b4f71d7011be92bbe7ee7ef454d33f9771f0d0ce23bd1d8d838f0ac3b425",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/background-checks.test.mjs",
+      "source": "packages/dsh-verification-ledger/background-checks.test.mjs",
+      "sourceSha256": "0d86e94e233485bf28b15017c426080d8b701b4b412cfcf67d0ad6773b21c831",
+      "sha256": "0d86e94e233485bf28b15017c426080d8b701b4b412cfcf67d0ad6773b21c831",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/verification.test.mjs",
+      "source": "packages/dsh-verification-ledger/verification.test.mjs",
+      "sourceSha256": "476e2e1adac195e7a658c82cb85ac6b251835c3969ba5b2aabba39fd3e0acc03",
+      "sha256": "476e2e1adac195e7a658c82cb85ac6b251835c3969ba5b2aabba39fd3e0acc03",
+      "modified": false
+    },
+    {
+      "file": "verification-ledger/background-checks.mjs",
+      "source": "packages/dsh-verification-ledger/background-checks.mjs",
+      "sourceSha256": "3dedd7fe695af0b7e5c6e19b2adc97f29a506aa4a8fb3fa6e62593c6d9cbf7e2",
+      "sha256": "3dedd7fe695af0b7e5c6e19b2adc97f29a506aa4a8fb3fa6e62593c6d9cbf7e2",
+      "modified": false
+    },
+    {
+      "file": "judge/bridge.py",
+      "source": "packages/dsh-judge/bridge.py",
+      "sourceSha256": "14150209bed7bc5184f3cfee95d2710c04ba3295c87f3f61940873d061ec82f6",
+      "sha256": "14150209bed7bc5184f3cfee95d2710c04ba3295c87f3f61940873d061ec82f6",
+      "modified": false
+    },
+    {
+      "file": "judge/original_judge.py",
+      "source": "packages/dsh-judge/original_judge.py",
+      "sourceSha256": "c69cc07c2460ed8756e51fc1c65b8fc42596496dddfb22012ff37108d6de8c5a",
+      "sha256": "e32d7ba1956bc660040ecac2acdf89d6c84fc0e4beb379f2d1b2a719ee77f865",
+      "modified": true
+    },
+    {
+      "file": "judge/requirements.txt",
+      "source": "packages/dsh-judge/requirements.txt",
+      "sourceSha256": "6514e7fb53e605a241b5daa1985e2fdce6f723f0216f37fd735a9bb9cae89bd8",
+      "sha256": "6514e7fb53e605a241b5daa1985e2fdce6f723f0216f37fd735a9bb9cae89bd8",
+      "modified": false
+    },
+    {
+      "file": "judge/runner.mjs",
+      "source": "packages/dsh-judge/runner.mjs",
+      "sourceSha256": "9b5d7b1dfc6a59d2ebaf588c7ca06ec4f9cb740d343a2efd48c5ea2459e3bc16",
+      "sha256": "00218b1fb1425d0c89f00caa25afce668393be5d81b83875e3cb51157d606a23",
+      "modified": true
+    },
+    {
+      "file": "judge/judge-config.mjs",
+      "source": "packages/dsh-governance/judge-config.mjs",
+      "sourceSha256": "ca5635bfd127ab816e865c3a679ed21ef77b62637cb786ff97d751860badf3d3",
+      "sha256": "59df08fd38670cef9b0ca2ad547de4b293032d54b96f17a021f171cc9eff29e9",
+      "modified": true
+    },
+    {
+      "file": "judge/legacy.mjs",
+      "source": "packages/dsh-governance/legacy.mjs",
+      "sourceSha256": "e9a7403b890c04d5c822fea36f963497ce96b9d7571aefb8dcad979c5ac2ce69",
+      "sha256": "e9a7403b890c04d5c822fea36f963497ce96b9d7571aefb8dcad979c5ac2ce69",
+      "modified": false
+    },
+    {
+      "file": "judge/judges.json",
+      "source": "packages/dsh-governance/judges.json",
+      "sourceSha256": "ecf0ee5e85859ff136536c6d6aaff180cdce3a2ceb88164e324046a9d9dc4b62",
+      "sha256": "ecf0ee5e85859ff136536c6d6aaff180cdce3a2ceb88164e324046a9d9dc4b62",
+      "modified": false
+    },
+    {
+      "file": "memory/host.mjs",
+      "source": "packages/dsh-shared-memory/index.mjs",
+      "sourceSha256": "a37f0341be46800ca692cabede8226b8b9920928cbd87fcde36624836ede19c4",
+      "sha256": "a37f0341be46800ca692cabede8226b8b9920928cbd87fcde36624836ede19c4",
+      "modified": false
+    },
+    {
+      "file": "reminders/host.mjs",
+      "source": "packages/dsh-memory-reminders/index.mjs",
+      "sourceSha256": "0abe7b8ba5c5145a30ff47aa5d2f1584ed9640a1753ce7e0305f61a6f97f5048",
+      "sha256": "04a9a3b6b6e35a60475c6687b9143b0e40ef3ddea18fd0c52ab536cfb3256f1c",
+      "modified": true
+    },
+    {
+      "file": "task-organization/evidence.mjs",
+      "source": "packages/dsh-task-organization/evidence.mjs",
+      "sourceSha256": "2b231a66d1fb44f1d2c9077214ead60fbd4c90222888d20c8e457b33f04688b1",
+      "sha256": "2b231a66d1fb44f1d2c9077214ead60fbd4c90222888d20c8e457b33f04688b1",
+      "modified": false,
+      "change": null
+    },
+    {
+      "file": "task-organization/host.mjs",
+      "source": "packages/dsh-task-organization/index.mjs",
+      "sourceSha256": "fb0332f9169a0bef3ff44eb67676724e8473e5a5de2b1d41bd46a9e4390eea01",
+      "sha256": "2dfe74258d3fabaff95faf83c117eea750502091de29f84978c9459d230a0c6d",
+      "modified": true,
+      "change": "Replace DSH Typert transport/owner lookup with Codex host caller binding; suggest method and evidence engine retained."
+    },
+    {
+      "file": "semantic/index.mjs",
+      "source": "packages/dsh-workspace-index/index.mjs",
+      "sourceSha256": "3d539a7985a7b1a6ad3c76eac2e1a0de1c418f9260dfe91003dd8bca97c37eaa",
+      "sha256": "8c7ecc9fe6227d6ac533fed9c155796db4600248301ede6077f41d713ec222f8",
+      "modified": true,
+      "change": "Codex transport/schema imports and runtime-artifact exclusions; preserve unchanged indexes without replacing their file or timestamp, while changed-source rebuilds and the original watcher lifecycle remain enabled."
+    },
+    {
+      "file": "semantic/embedding.mjs",
+      "source": "packages/dsh-workspace-index/embedding.mjs",
+      "sourceSha256": "ffeff009a0cd661de118c1c5b8f3c343a248708547c3e48d282a63c1e1d999c3",
+      "sha256": "ffeff009a0cd661de118c1c5b8f3c343a248708547c3e48d282a63c1e1d999c3",
+      "modified": false,
+      "change": null
+    },
+    {
+      "file": "semantic/client.js",
+      "source": "packages/dsh-workspace-index/client.js",
+      "sourceSha256": "665cdaa1948e2203160b604ae0c6f4c3bc577c3975d8997f4be3ce790412bffc",
+      "sha256": "665cdaa1948e2203160b604ae0c6f4c3bc577c3975d8997f4be3ce790412bffc",
+      "modified": false,
+      "change": null
+    },
+    {
+      "file": "semantic/index.test.mjs",
+      "source": "packages/dsh-workspace-index/index.test.mjs",
+      "sourceSha256": "b0337337189e6d8480c52d329bb917a51d4cc1e29f9bc71cd5251a925e2f13ea",
+      "sha256": "b0337337189e6d8480c52d329bb917a51d4cc1e29f9bc71cd5251a925e2f13ea",
+      "modified": false,
+      "change": null
+    },
+    {
+      "file": "semantic/embedding.test.mjs",
+      "source": "packages/dsh-workspace-index/embedding.test.mjs",
+      "sourceSha256": "5b7d512df1501e792a4cefc37903d3ad7a8adf5018a03534e774537ec867d970",
+      "sha256": "5b7d512df1501e792a4cefc37903d3ad7a8adf5018a03534e774537ec867d970",
+      "modified": false,
+      "change": null
+    },
+    {
+      "file": "verification-ledger/efficiency.test.mjs",
+      "source": "packages/dsh-governance/efficiency.test.mjs",
+      "sourceSha256": "f995bd48f40fd6fcf98f61f1e144a727ea86f5a9ddb673c6144b2740d28d68b0",
+      "sha256": "f995bd48f40fd6fcf98f61f1e144a727ea86f5a9ddb673c6144b2740d28d68b0",
+      "modified": false
+    },
+    {
+      "file": "fallback-memory/memory-preview.mjs",
+      "source": "packages/dsh-governance/memory-preview.mjs",
+      "sourceSha256": "e7f3760a4040e7d7fd5b9bce348152cc2eb0d5848512771cb976162ad2d44a65",
+      "sha256": "e7f3760a4040e7d7fd5b9bce348152cc2eb0d5848512771cb976162ad2d44a65",
+      "modified": false
+    },
+    {
+      "file": "fallback-memory/memory/lifecycle.mjs",
+      "source": "packages/dsh-governance/memory/lifecycle.mjs",
+      "sourceSha256": "8568166d0b59dd8de037847ed0ea782ca180b8d53c197424b5b27907bd2fcb85",
+      "sha256": "8568166d0b59dd8de037847ed0ea782ca180b8d53c197424b5b27907bd2fcb85",
+      "modified": false
+    },
+    {
+      "file": "fallback-memory/memory/readable.mjs",
+      "source": "packages/dsh-governance/memory/readable.mjs",
+      "sourceSha256": "e14b5869289fd813da3357c6cdff928fc54a44e455e9faa0824455430234b411",
+      "sha256": "e14b5869289fd813da3357c6cdff928fc54a44e455e9faa0824455430234b411",
+      "modified": false
+    },
+    {
+      "file": "fallback-memory/memory/view.mjs",
+      "source": "packages/dsh-governance/memory/view.mjs",
+      "sourceSha256": "4f08304bbc5e3a86d67a52f3649cfe3a9b626ab847311e6c18edbbb9f1d0756f",
+      "sha256": "4f08304bbc5e3a86d67a52f3649cfe3a9b626ab847311e6c18edbbb9f1d0756f",
+      "modified": false
+    },
+    {
+      "file": "fallback-memory/memory/fsanchor.py",
+      "source": "packages/dsh-governance/memory/fsanchor.py",
+      "sourceSha256": "508d836a6202372a56497a08c15c85db6f54a48624e072c8b3f24f83e4f00d80",
+      "sha256": "508d836a6202372a56497a08c15c85db6f54a48624e072c8b3f24f83e4f00d80",
+      "modified": false
+    },
+    {
+      "file": "fallback-memory/memory/format.mjs",
+      "source": "packages/dsh-governance/memory/format.mjs",
+      "sourceSha256": "c6ed436483916124f40769661c4f01bbc89ab5f39a0b5853ec955cdfb0a88335",
+      "sha256": "c6ed436483916124f40769661c4f01bbc89ab5f39a0b5853ec955cdfb0a88335",
+      "modified": false
+    },
+    {
+      "file": "fallback-memory/memory/index.mjs",
+      "source": "packages/dsh-governance/memory/index.mjs",
+      "sourceSha256": "3abcf96754dca2d30ba1d5bbf462ba7c92aa8f3f9c367e6479f65fbbe75d3c91",
+      "sha256": "d75b56cd2bd360b574051b3ba17b68c140eaf4ba747312454bbd59d8b58e51a1",
+      "modified": true
+    },
+    {
+      "file": "fallback-memory/memory/model.mjs",
+      "source": "packages/dsh-governance/memory/model.mjs",
+      "sourceSha256": "726b1773a159ca087f31ddba906c1b43550a3015d52b6dfb3876552c1d8c116e",
+      "sha256": "726b1773a159ca087f31ddba906c1b43550a3015d52b6dfb3876552c1d8c116e",
+      "modified": false
+    },
+    {
+      "file": "memory/cli.mjs",
+      "source": "packages/dsh-shared-memory/cli.mjs",
+      "sourceSha256": "728f05644047c3baaa3b15006231a48658ce03529923c0f1c51b651ec4ec6e02",
+      "sha256": "728f05644047c3baaa3b15006231a48658ce03529923c0f1c51b651ec4ec6e02",
+      "modified": false
+    },
+    {
+      "file": "schemastery/COSMOKIT-LICENSE",
+      "source": "npm:@deepseek-ai/cosmokit/LICENSE",
+      "sourceSha256": "034fb52b1d57360ecbae6cb1632a88f86fd7c3d3f5631a5f082710203dda0be7",
+      "sha256": "034fb52b1d57360ecbae6cb1632a88f86fd7c3d3f5631a5f082710203dda0be7",
+      "modified": false
+    },
+    {
+      "file": "markdown-it/package.json",
+      "source": "npm:markdown-it@14.3.3/package.json",
+      "sourceSha256": "4e47c64787bcfe32c7a8bebc922e03cc5d007f389fc0f8c61199ab76bf7287e5",
+      "sha256": "4e47c64787bcfe32c7a8bebc922e03cc5d007f389fc0f8c61199ab76bf7287e5",
+      "modified": false
+    },
+    {
+      "file": "markdown-it/LICENSE",
+      "source": "npm:markdown-it@14.3.3/LICENSE",
+      "sourceSha256": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
+      "sha256": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
+      "modified": false
+    },
+    {
+      "file": "markdown-it/dist/markdown-it.js",
+      "source": "npm:markdown-it@14.3.3/dist/markdown-it.js",
+      "sourceSha256": "4663cabe31d0c7e26298c346485813440dd3399754471d88a139fcbe2ab7e5ec",
+      "sha256": "4663cabe31d0c7e26298c346485813440dd3399754471d88a139fcbe2ab7e5ec",
+      "modified": false
+    }
+  ],
+  "codexAdaptations": [
+    "Original policy engines retained; DSH host interfaces replaced with Codex storage, native events, original-client mounting and authenticated persistent IPC.",
+    "Judge registry/interpreter overrides use CODEX_WORKBENCH_JUDGE_CONFIG/PYTHON; DSH/Kilo overrides are ignored. Default DSH Python venv is executable-only reuse.",
+    "Codex evidence markers and fixed Codex index/host storage isolate execution data. Project memory/reminders remain shared."
+  ],
+  "codexAuditAdaptations": [
+    "Native stdout is never interpreted as an authoritative exit status.",
+    "Native callback retries deduplicate only completed, non-denied delivery.",
+    "Judge failure preserves native prompt context; bounded metadata logs automatic/explicit decisions without prompt or tool bodies.",
+    "The original fallback renderer uses pinned markdown-it 14.3.3; missing external renderer dependencies select this complete bundled renderer."
+  ]
+}

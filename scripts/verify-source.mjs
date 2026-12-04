@@ -24,4 +24,5 @@ function verify(directory) {
   }
 }
 verify(packagesRoot);
+verify(join(packagesRoot, '../plugins/codex-workbench'));
 console.log(`Checked ${checked} source files for private paths and common token formats`);

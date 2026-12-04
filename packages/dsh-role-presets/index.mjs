@@ -1,9 +1,10 @@
 import fs from 'node:fs';
+import { composeWorkbenchPreset, resolveCreatorSkills } from './workbench.mjs';
 import { Service } from '@deepseek-ai/cordis';
 import { EntryGroup } from '@deepseek-ai/cordis-plugin-loader';
 import Schema from '@deepseek-ai/schemastery';
 import { applyModelOverrides, defaultModelRoutes, modelRevision, MODEL_ROUTES } from '../dsh-governance/model-overrides.mjs';
-import { publishRoleModelOverrides, resolveRouteSelection } from '../dsh-governance/bindings.mjs';
+import { publishRoleModelOverrides, resolveRouteSelection, unknownModel } from '../dsh-governance/bindings.mjs';
 import { buildRosterConfigDTO } from '../dsh-governance/config-dto.mjs';
 import { normalizeConfig } from '../dsh-governance/policy.mjs';
 import { legacyPresetId } from '../dsh-governance/legacy.mjs';
@@ -30,8 +31,10 @@ const fields = Object.fromEntries(Object.keys(MODEL_ROUTES).map(key => {
   if (defaults[key] !== undefined) field.default(defaults[key]);
   return [key, field.description(labels[key])];
 }));
+fields.freeCoordinatorModel = Schema.string().description('Local LLMServer model for the Free coordinator.');
 fields.executorDefaultEffort = Schema.string();
 if (defaults.executorDefaultEffort !== undefined) fields.executorDefaultEffort.default(defaults.executorDefaultEffort);
+fields.workbench = Schema.boolean().default(false);
 fields.executorDefaultEffort.description('Executor default reasoning effort');
 
 export default class RolePresetsPlugin {
@@ -60,8 +63,21 @@ export default class RolePresetsPlugin {
       routes.push({ target: this.config[field], variant: spec.primary ? (originalAssignments['dsh-agent-' + spec.seat]?.variant ?? null) : row.configured_effort });
       for (const id of spec.presets ?? []) routes.push(updated.assignments[id]);
     }
-    for (const route of routes) await resolveRouteSelection(route, (provider, model) => llm.resolveModelInfo(provider, model));
-    for (const preset of readJson(dataPath)) {
+    const unavailable = new Set();
+    for (const route of routes) {
+      try {
+        await resolveRouteSelection(route, (provider, model) => llm.resolveModelInfo(provider, model));
+      } catch (error) {
+        if (!this.config.workbench || !unknownModel(error)) throw error;
+        unavailable.add(route.target);
+      }
+    }
+    if (unavailable.size) {
+      this.ctx.logger.warn('Workbench registered with %d unavailable model routes. Role selection and worker dispatch still validate each route.', unavailable.size);
+    }
+    const creatorSkills = this.config.workbench ? resolveCreatorSkills() : undefined;
+    for (const definition of readJson(dataPath)) {
+      const preset = creatorSkills ? composeWorkbenchPreset(definition, creatorSkills) : definition;
       yield await this.ctx.agentPresets.register(preset);
       yield await this.ctx.agentPresets.register({ ...preset, id: legacyPresetId(preset.id) });
     }

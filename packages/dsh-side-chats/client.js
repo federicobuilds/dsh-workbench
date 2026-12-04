@@ -284,9 +284,10 @@ window.__ModuleLoader__.load({
         const unregister = ctx.uiConversation.interactions.register({
           id,
           onInteraction({ hasSelection, readText, trigger, open, preventDefault }) {
-            if (!hasSelection || !readText()?.trim() || !getSourceNodeKey()) return;
+            // Quote owns the selection gesture. Its handler ignores context menus.
+            if (trigger !== 'contextmenu' || !hasSelection || !readText()?.trim() || !getSourceNodeKey()) return;
             open();
-            if (trigger === 'contextmenu') preventDefault();
+            preventDefault();
           },
         });
         ctx.effect(() => unregister);

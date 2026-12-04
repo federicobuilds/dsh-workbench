@@ -217,7 +217,7 @@ test('role switch survives native JSONL format persistence and cold service repl
     current: () => session.snapshotEvents(0, session.seq).findLast(event => event.type === 'model/selection')?.data };
   const agent = { session, model };
   const pkg = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'));
-  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh-session'], '0.2.2-rc.1');
+  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh-session'], '0.2.2-rc.3');
   assert.equal(pkg.exports['./bindings'], './bindings.mjs');
   await fresh.switchSessionRole(ctx, agent, 'dsh-agent-executor');
   assert.deepEqual(agent.model.current(), { provider: 'openrouter', model: 'openai/gpt-6.1-terra', reasoningEffort: 'xhigh' });

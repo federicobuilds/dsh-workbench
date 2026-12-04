@@ -9,10 +9,9 @@ const resultCodec = { mode: 'strict', typeSymbol: '@dsh-workbench/dsh-prompt-enh
 export const REMOTE = createTypertRemoteInfo({ package: '@dsh-workbench/dsh-prompt-enhancer', methods: {
   'promptEnhancer/enhance': {
     service: 'promptEnhancer', invocation: { kind: 'direct' },
-    scope: { context: 'agent', wire: 'agentId' },
     description: 'Enhance a session draft using an approved model.',
     parameters: [
-      { name: 'agent', wire: 'agentId', source: 'lookup', lookup: 'agent', codec: idCodec, strictCodec: idCodec },
+      { name: 'sessionId', wire: 'agentId', source: 'json', codec: idCodec, strictCodec: idCodec },
       { name: 'text', source: 'json', codec: textCodec, strictCodec: textCodec },
       { name: 'model', source: 'json', codec: modelCodec, strictCodec: modelCodec, optional: true },
     ], cancellation: { parameter: 'signal' }, result: resultCodec,

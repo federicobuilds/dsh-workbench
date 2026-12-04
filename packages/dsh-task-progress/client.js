@@ -556,7 +556,7 @@ window.__ModuleLoader__.load({
             'aria-label': t('aria.progressbar'),
             'aria-valuemin': 0,
             'aria-valuemax': 100,
-            'aria-valuenow': percent ?? undefined,
+            'aria-valuenow': percent ?? 0,
           },
             h('div', {
               className: 'tp-fill-done',

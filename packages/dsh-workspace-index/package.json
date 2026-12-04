@@ -9,10 +9,10 @@
   "description": "Local semantic workspace index with incremental updates and search.",
   "engines": {
     "node": ">=24.9.0",
-    "dsh": "0.2.2-rc.1"
+    "dsh": "0.2.2-rc.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.1",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
     "@deepseek-ai/schemastery": "~3.19.0",
     "zod": "^4.0.0"
   },

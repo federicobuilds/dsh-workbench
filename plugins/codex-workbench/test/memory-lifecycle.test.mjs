@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { stageHtmlMemory, activateHtmlMemory, updateHtmlMemory, rollbackHtmlMemory, loadMemoryEngine } from '../vendor/memory/memory.mjs';
+import { readHtmlSnapshot } from '../vendor/memory/html-memory.mjs';
+
+test('original shared-memory lifecycle stages, activates, rejects stale writes and exports recovery before rollback', async t => {
+  const project = await mkdtemp('/private/tmp/codex-memory-lifecycle-');
+  t.after(() => rm(project,{recursive:true,force:true}));
+  const dir = join(project,'.kilocode/memory');await mkdir(dir,{recursive:true});
+  const original = '# Shared fixture\n\nThe Codex, DSH and Kilo project record remains shared.\n';
+  await writeFile(join(dir,'INDEX.md'),original);
+  const engine = await loadMemoryEngine(), root = await engine.memoryRootOf(project);
+  const provenance = { author:'Codex fixture',reason:'Verify original lifecycle in a disposable project',evidence:['codex-chat/fixture/lifecycle'] };
+  const staged = await stageHtmlMemory(project,provenance);
+  assert.equal(await readHtmlSnapshot(root),null);
+  assert.equal((await activateHtmlMemory(project,staged.stagedRevision)).published,true);
+  const active = await readHtmlSnapshot(root);assert.equal(active.sourceHash,staged.stagedRevision);
+  const changed = { ...active.records[0],summary:'Verified Codex fixture revision' };
+  const updated = await updateHtmlMemory(project,{...provenance,expectedRevision:active.sourceHash,changes:[changed]});
+  assert.equal(updated.published,true);
+  await assert.rejects(updateHtmlMemory(project,{...provenance,expectedRevision:active.sourceHash,changes:[changed]}),e=>e.code==='MEMORY_REVISION_CONFLICT');
+  await assert.rejects(rollbackHtmlMemory(project,updated.revision),/recovery file/);
+  const recovery = join(project,'recovered-html-era-records.json');
+  const result = await rollbackHtmlMemory(project,updated.revision,recovery);
+  assert.equal(result.format,'markdown');
+  assert.equal(JSON.parse(await readFile(recovery,'utf8')).records[0].summary,'Verified Codex fixture revision');
+  assert.equal(await readFile(join(dir,'INDEX.md'),'utf8'),original);
+  assert.equal(await readHtmlSnapshot(root),null);
+});
+
+test('shared reminders preserve DSH and Codex attribution and resolve through the same authority', async t => {
+  const { recordMemoryEvent } = await import('../vendor/reminders/project-store.mjs');
+  const { reminders, memory } = await import('../src/engines.mjs');
+  const project = await mkdtemp('/private/tmp/codex-cross-app-reminders-');
+  t.after(() => rm(project,{recursive:true,force:true}));
+  const dir = join(project,'.kilocode/memory');await mkdir(dir,{recursive:true});
+  await writeFile(join(dir,'INDEX.md'),'# Shared fixture\n');
+  await writeFile(join(dir,'changelog.md'),'# Changes\n');
+  const dsh = await recordMemoryEvent(project,{sessionId:'session-dsh-fixture',source:'turn:decision',reason:'Shared DSH decision'});
+  const codex = await recordMemoryEvent(project,{sessionId:'codex-native-fixture',source:'turn:decision',reason:'Shared Codex decision'});
+  assert.equal(dsh.evidence,'dsh-chat/session-dsh-fixture/turn:decision');
+  assert.equal(codex.evidence,'codex-chat/native-fixture/turn:decision');
+  assert.equal((await reminders(project,{action:'list'})).openCount,2);
+  await writeFile(join(dir,'INDEX.md'),`# Shared fixture\n\nBoth decisions are recorded with their actual source.\n<!-- memory-evidence: ${dsh.evidence} -->\n<!-- memory-evidence: ${codex.evidence} -->\n`);
+  const engine = await loadMemoryEngine(), snapshot = await engine.buildMemorySnapshot(project);
+  await writeFile(join(dir,'memory.readable.json'),JSON.stringify({version:1,project:snapshot.projectId,docs:snapshot.docs.map(doc=>({rel:doc.rel,sha256:doc.sha256,explanation:'Both shared decisions keep their DSH and Codex origin.',sections:snapshot.model.sections.filter(section=>section.docId===doc.id).map(section=>({id:section.id,explanation:'This shared fixture records the two decisions.'}))}))}));
+  const published = await memory(project,{action:'publish'}); assert.equal(published.verified,true,JSON.stringify(published));
+  for (const reminder of [dsh,codex]) assert.equal((await reminders(project,{action:'resolve',id:reminder.id,selector:'INDEX.md',reason:'Published source-attributed evidence in the shared authority'})).status,'verified');
+  assert.equal((await reminders(project,{action:'list'})).openCount,0);
+});

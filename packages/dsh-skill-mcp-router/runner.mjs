@@ -45,7 +45,7 @@ export function applyRouter(ctx, { createUserMessage, resolvePolicy, trackPolicy
   const skipped = new Map();
   const latest = new Map();
   const timestamps = new Map();
-  async function record(session, requestId, result, skills) {
+  async function record(session, requestId, result, skills, track) {
     const picked = result?.decision;
     const pack = typeof picked === 'string' ? picked.split('/')[0] : '';
     const skill = !result?.unavailable && !['none', 'UNSURE'].includes(picked) && Object.hasOwn(skills, pack) ? pack : null;
@@ -57,6 +57,8 @@ export function applyRouter(ctx, { createUserMessage, resolvePolicy, trackPolicy
     try { await createEventStore(domain).record({ v: 1, id: randomUUID(), ts, kind: 'judge', session,
       decision: result?.unavailable ? 'unavailable' : skill || mcp ? 'recommendation' : 'no-recommendation',
       tool: 'dsh_decision', reason: `Original judge skill: ${redactText(picked ?? 'none').text.slice(0,100)}`,
+      ...(['clef-flash', 'jev'].includes(result?.judge) ? { judge: result.judge } : {}),
+      ...(track ? { track } : {}),
       router: 'skill-mcp-router', requestId, skill, mcp, permissionGranted: false }); } catch {}
     return { skill, mcp };
   }
@@ -72,7 +74,7 @@ export function applyRouter(ctx, { createUserMessage, resolvePolicy, trackPolicy
     if (typeof judge?.decide !== 'function' || !input) {
       if (message?.id && skipped.get(session) !== message.id) {
         skipped.set(session, message.id);
-        await record(session, message.id, null, {});
+        await record(session, message.id, input ? { unavailable: true } : { decision: 'none' }, {});
       }
       return decision;
     }
@@ -83,10 +85,10 @@ export function applyRouter(ctx, { createUserMessage, resolvePolicy, trackPolicy
       const explicit = explicitSkill(input.state.message, skills);
       const state = { ...input.state, message: redactText(input.state.message).text, ...(input.state.task ? { task: redactText(input.state.task).text } : {}) };
       const policy = resolvePolicy(step.agent.session.id, trackPolicyReader(ctx));
-      const family = policy.state === 'valid' && policy.mode !== 'off' ? policy.mode : 'simple';
+      const family = policy.state === 'valid' ? policy.mode : 'off';
       const rawResult = explicit ? { decision: explicit } : await judge.decide({ operation: 'skill', family, state, skills }, { signal: step.signal });
       const result = constrainRecommendation(rawResult, input.state.message, skills, routingConfig);
-      const rec = latest.get(session) === input.id ? await record(session, input.id, result, skills) : { skill: null, mcp: null };
+      const rec = latest.get(session) === input.id ? await record(session, input.id, result, skills, family) : { skill: null, mcp: null };
       if (result.unavailable) return decision;
       const note = routerNote(result, skills);
       if (!note || step.signal?.aborted) return decision;

@@ -17,8 +17,8 @@ import { randomUUID, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
 import {
-  NS, WORKER_FAMILIES, TIER_SEATS,
-  normalizeConfig, resolvePolicy, admitWorker, admitResolvedWorker, workerAliasRoutes, parseDispatchBrief,
+  NS, WORKER_FAMILIES, DISPATCH_BRIEF_SCHEMA, TIER_SEATS,
+  normalizeConfig, resolvePolicy, admitWorker, admitResolvedWorker, workerAliasRoutes, parseDispatchBrief, checkJudge, overrideReason,
   emptyReviewState, requiredReviewTier, reduceAdmission, reviewVerdict,
 } from './policy.mjs';
 import { createJudgeClient } from './judge.mjs';
@@ -160,6 +160,12 @@ function workerPrompt(brief, seat, family, decision) {
 }
 
 /** Build the facade from trusted injections. Every omitted seam fails closed. */
+function judgeSummary(decision) {
+  return { status: decision.status, reason: decision.reason ?? null, backend: decision.judge ?? null, model: decision.model ?? null,
+    responded: decision.responded === true, unavailable: decision.unavailable ?? false,
+    requestedTier: decision.requestedTier ?? null, tier: decision.tier ?? null, declaredRisk: decision.declaredRisk ?? null, risk: decision.risk ?? null };
+}
+
 export function createGovernanceFacade(injections = {}) {
   if (!object(injections)) throw new Error('governance-facade: injections must be a plain object');
   const coordinatorDefaultOnStandard = injections.coordinatorDefaultOnStandard === true;
@@ -263,14 +269,16 @@ export function createGovernanceFacade(injections = {}) {
         const denied = requireCoordinator(exec);
         if (denied) return refusal(RECEIPT_SCHEMA, denied);
         if (exec.signal?.aborted) return refusal(RECEIPT_SCHEMA, 'canceled');
-        if (typeof args?.brief !== 'string' || args.brief.length === 0 || args.brief.length > BRIEF_LIMIT
-          || typeof args?.seat !== 'string' || !Object.values(WORKER_FAMILIES).some((family) => family.includes(args.seat))) {
-          return refusal(RECEIPT_SCHEMA, 'invalid-input');
+        if (typeof args?.seat !== 'string' || !Object.values(WORKER_FAMILIES).some(family => family.includes(args.seat))) {
+          return refusal(RECEIPT_SCHEMA, 'invalid-seat', { actor: 'dsh-validator',
+            nextAction: 'Set seat to an exact worker seat from the active track.' });
         }
 
         let brief;
         try { brief = parseDispatchBrief(args.brief); }
-        catch (error) { return refusal(RECEIPT_SCHEMA, 'brief-refused', { detail: String(error?.message ?? error) }); }
+        catch (error) { return refusal(RECEIPT_SCHEMA, 'brief-refused', { actor: 'dsh-validator',
+          detail: String(error?.message ?? error),
+          nextAction: 'Pass brief as an object with unit, objective, scope, acceptance, risk and changes, or as a compatible string.' }); }
 
         const readOnly = briefIsReadOnly(brief) || /^(?:auditor|reviewer|critic|explore)(?:-|$)/.test(args.seat);
         let cwd;
@@ -322,11 +330,26 @@ export function createGovernanceFacade(injections = {}) {
         const tierBinding = TIER_SEATS[args.seat];
         const isTierSeat = tierBinding?.[0] === 'tier';
         const isCheckedSeat = Boolean(tierBinding);
+        const maxLimitReceipt = () => refusal(RECEIPT_SCHEMA, 'advanced-max-limit', {
+          handoff: {
+            destination: 'codex',
+            unit: brief.unit,
+            objective: brief.objective,
+            scope: brief.scope,
+            acceptance: brief.acceptance,
+            evidence: brief.evidence ?? null,
+            remainingWork: brief.remaining_work ?? null,
+            nextAction: 'Review the Max result and continue the unresolved work in signed-in Codex if stronger reasoning is needed.',
+          },
+        });
         const admissionId = randomUUID();
         let nextState = reviewState;
         if (isTierSeat) {
           try { nextState = reduceAdmission(reviewState, { id: admissionId, unit: brief.unit, seat: args.seat }); }
-          catch (error) { return refusal(RECEIPT_SCHEMA, 'review-floor-refused', { detail: String(error?.message ?? error) }); }
+          catch (error) {
+            if (error?.code === 'ADVANCED_MAX_LIMIT') return maxLimitReceipt();
+            return refusal(RECEIPT_SCHEMA, 'review-floor-refused', { detail: String(error?.message ?? error) });
+          }
         }
         const entry = reviewState.units[brief.unit];
         if (patternRole === 'reviewer' && (!entry || entry.family !== policy.mode || state.store.ownerOf(brief.unit) !== exec.agent.session.id || !injections.workerGuard)) {
@@ -342,19 +365,51 @@ export function createGovernanceFacade(injections = {}) {
         const judgeRecorded = await recordDecision(decisionStore, decisionEvent('judge', exec,
           decision ?? { status: 'refused', reason: 'unknown-decision' }, { unit: brief.unit, seat: args.seat }));
         if (requireDecisionLog && !judgeRecorded) return refusal(RECEIPT_SCHEMA, 'decision-log-write-failed');
-        if (!decision || decision.status !== 'decision') {
+        let judgeOverride = false;
+        const reason = isTierSeat && overrideReason(args.brief, brief);
+        if (reason && brief.evidence && decision?.reason === 'tier-mismatch' && decision.tier !== tierBinding[1]) {
+          // Revalidate the risk floor with only the tier discrepancy removed.
+          try { checkJudge({ raw: args.brief, brief, seat: args.seat, judge: { ...decision, tier: tierBinding[1], unavailable: false } }); }
+          catch { return refusal(RECEIPT_SCHEMA, 'judge-risk-floor-refused'); }
+          if (!state.store.canOverride(brief.unit, exec.agent.session.id)) return refusal(RECEIPT_SCHEMA, 'judge-override-limit');
+          const approval = svc(ctx, 'approval');
+          if (!approval?.request || exec.signal?.aborted) return refusal(RECEIPT_SCHEMA, 'judge-override-approval-unavailable');
+          const request = `Unit ${brief.unit}: allow ${args.seat} once although the judge selected ${decision.tier}? Reason: ${reason}. Evidence: ${brief.evidence}`;
+          const outcome = await approval.request({ agent: exec.agent, toolName: 'dsh_dispatch', callId: exec.callId, signal: exec.signal, reason: request });
+          if (outcome !== 'allowed-once') return refusal(RECEIPT_SCHEMA, 'judge-override-not-approved');
+          if (currentSnapshot().revision !== admissionRevision || JSON.stringify(resolvePolicy(exec.agent.session.id, readSession)) !== JSON.stringify(policy)
+            || JSON.stringify(state.store.readState().units[brief.unit]) !== JSON.stringify(entry)) {
+            return refusal(RECEIPT_SCHEMA, 'binding-changed-during-override');
+          }
+          judgeOverride = true;
+        }
+        if (!judgeOverride && (!decision || decision.status !== 'decision')) {
+          const recommendedSeat = decision?.reason === 'tier-mismatch'
+            ? WORKER_FAMILIES[policy.mode].find(seat => seat.replace(/-(?:cheap|max|strong)$/, '') === args.seat.replace(/-(?:cheap|max|strong)$/, '')
+              && TIER_SEATS[seat]?.[1] === decision.tier) : undefined;
+          const nextAction = recommendedSeat ? `Use ${recommendedSeat} if it fits the work, or request a supported override.`
+            : decision?.reason === 'declared-risk-too-low' ? 'Review the judged risk against the actual actions and revise the brief if warranted.'
+            : decision?.reason === 'operation-not-approved' ? 'The configured backend is unavailable under the current inference policy.'
+            : decision?.unavailable ? 'Check backend availability and configuration before retrying.'
+            : 'Clarify the brief before requesting a new decision.';
           return refusal(RECEIPT_SCHEMA, 'judge-refused', {
-            judge: decision ? { status: decision.status, reason: decision.reason, unavailable: decision.unavailable ?? false } : null,
+            actor: decision?.actor ?? 'dsh-policy', unit: brief.unit, seat: args.seat,
+            ...(recommendedSeat ? { recommendedSeat } : {}), nextAction,
+            judge: decision ? judgeSummary(decision) : null,
           });
         }
-        if (isCheckedSeat && !(decision.requiredDecisionSatisfied && decision.seat === args.seat && decision.tier === tierBinding[1])) {
+        if (isCheckedSeat && !judgeOverride && !(decision.requiredDecisionSatisfied && decision.seat === args.seat && decision.tier === tierBinding[1])) {
           return refusal(RECEIPT_SCHEMA, 'judge-decision-incomplete');
         }
         if (exec.signal?.aborted) return refusal(RECEIPT_SCHEMA, 'canceled');
 
         if (isTierSeat) {
-          try { nextState = await state.store.applyAdmission({ id: admissionId, unit: brief.unit, seat: args.seat, owner: exec.agent.session.id }); }
-          catch (error) { return refusal(RECEIPT_SCHEMA, 'durable-admission-refused', { detail: String(error?.message ?? error) }); }
+          try { nextState = await state.store.applyAdmission({ id: admissionId, unit: brief.unit, seat: args.seat, owner: exec.agent.session.id, judgeOverride }); }
+          catch (error) {
+            if (error?.code === 'ADVANCED_MAX_LIMIT') return maxLimitReceipt();
+            if (error?.code === 'JUDGE_OVERRIDE_LIMIT') return refusal(RECEIPT_SCHEMA, 'judge-override-limit');
+            return refusal(RECEIPT_SCHEMA, 'durable-admission-refused', { detail: String(error?.message ?? error) });
+          }
         }
 
         const boundEntry = state.store.readState().units[brief.unit];
@@ -436,7 +491,7 @@ export function createGovernanceFacade(injections = {}) {
           workerPreset, childId: activation?.childId ?? null,
           workerBinding: reservedChildId ? (bindingRecorded ? 'active' : 'pending-finalization') : 'not-installed',
           route: { provider: resolved.route.provider, model: resolved.route.model, effort: resolved.route.effort },
-          judge: { tier: decision.tier, risk: decision.risk, declaredRisk: decision.declaredRisk },
+          judge: { ...judgeSummary(decision), ...(judgeOverride ? { overridden: true } : {}) },
           admission: isTierSeat
             ? { id: admissionId, attempt: unitState.attempt, floor: unitState.floor, requiredReviewTier: requiredReviewTier(nextState, brief.unit) }
             : { recorded: false, reason: 'review floors track tier-checked worker seats only' },
@@ -500,8 +555,8 @@ export function createGovernanceFacade(injections = {}) {
         const subagents = svc(ctx, 'subagents');
         if (typeof subagents?.prompt !== 'function') return refusal(RECEIPT_SCHEMA, 'continuation-unavailable');
         const requestId = randomUUID();
-        const result = await subagents.prompt({ requestId, parentSessionId: exec.agent.session.id, childSessionId: args.child_id,
-          mode: 'continuable', delivery: 'queue', content: [{ type: 'text', text: args.followup }] }, exec.signal);
+        const result = await subagents.prompt({ requestId, childSessionId: args.child_id,
+          delivery: 'queue', content: [{ type: 'text', text: args.followup }] }, exec.signal);
         return Object.freeze({ schema: RECEIPT_SCHEMA, status: 'continued', childId: args.child_id, requestId, messageId: result.messageId,
           unit: args.unit, attempt: entry.attempt, permissionGranted: false });
       } catch (error) { return refusal(RECEIPT_SCHEMA, 'resume-refused', { detail: String(error?.message ?? error) }); }
@@ -571,20 +626,34 @@ export function createGovernanceFacade(injections = {}) {
     }
 
     const renderReceipt = (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 1) }];
+    const renderDispatch = (_args, value) => {
+      const actor = value.actor === 'dsh-validator' ? 'DSH validator'
+        : value.actor === 'judge-adapter' ? 'Judge adapter' : 'DSH dispatch';
+      const backend = value.judge?.backend;
+      const label = backend === 'clef-flash' ? 'Clef-Flash' : backend === 'jev' ? 'Jev' : null;
+      const result = value.status === 'dispatched' ? 'Worker started' : 'Stopped';
+      const reason = value.judge?.reason ?? value.reason;
+      const source = label && (value.judge.responded ? label : `${label} configured`);
+      const heading = [actor, result, source, reason?.replaceAll('-', ' '), value.nextAction].filter(Boolean).join(' · ');
+      return [{ type: 'text', text: heading }, ...renderReceipt(_args, value)];
+    };
     const disposers = [];
     disposers.push(tools.register({
       name: 'dsh_dispatch',
-      description: 'Governed DSH worker dispatch. Coordinator-only. Validates the complete brief, the selected worker family over session ancestry, the exact configured seat route and judge evidence, then activates the fixed-role worker on its admitted route and records the durable admission. Returns a structured receipt; refusals carry a reason. Never grants permission.',
+      description: 'Call with { seat: "deep-researcher", brief: { unit: "U-1", objective: "Compare documentation", scope: "Published docs", acceptance: "Cited findings", risk: "low", changes: "None" } }. Choose the seat from the active track. Governed DSH worker dispatch. Coordinator-only. Validates the complete brief, the selected worker family over session ancestry, the exact configured seat route and judge evidence, then activates the fixed-role worker on its admitted route and records the durable admission. Returns a structured receipt; refusals carry a reason. Never grants permission.',
       parameters: {
         type: 'object',
         properties: {
-          brief: { type: 'string', maxLength: BRIEF_LIMIT, description: 'Complete dispatch brief: UNIT, OBJECTIVE, SCOPE, ACCEPTANCE, RISK, CHANGES (JSON or labelled prose).' },
+          brief: DISPATCH_BRIEF_SCHEMA,
           seat: { type: 'string', description: 'Worker seat from the selected family, e.g. executor-s, reviewer, critic-f.' },
         },
         required: ['brief', 'seat'],
         additionalProperties: false,
       },
-      output: { schema: { type: 'object' }, render: renderReceipt },
+      output: { schema: { type: 'object', properties: {
+        status: { type: 'string', enum: ['dispatched', 'refused'] }, reason: { type: 'string' },
+        nextAction: { type: 'string' }, recommendedSeat: { type: 'string' }, delegated: { type: 'boolean' },
+      }, required: ['status', 'delegated'], additionalProperties: true }, render: renderDispatch },
       execute: (args, exec) => executeLogged('dispatch', dispatch, args, exec),
     }, { when: whenCoordinator }));
     disposers.push(tools.register({

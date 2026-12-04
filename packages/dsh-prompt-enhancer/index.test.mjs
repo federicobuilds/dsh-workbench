@@ -115,10 +115,10 @@ test('stream cancellation does not return partial text', async () => {
   await assert.rejects(enhancePrompt(llm, 'text', DEFAULT_ENHANCE_MODEL, controller.signal), { name: 'AbortError' });
 });
 
-test('remote resolves the owner UI’s current agent scope', () => {
+test('remote accepts a session ID for an unsent draft in the owner UI', () => {
   const descriptor = REMOTE.descriptors[0], agent = descriptor.parameters[0];
   assert.equal(descriptor.method, 'promptEnhancer/enhance');
-  assert.equal(agent.source, 'lookup'); assert.equal(agent.wire, 'agentId');
+  assert.equal(agent.source, 'json'); assert.equal(agent.wire, 'agentId');
   assert.equal(agent.codec.typeSymbol, '@deepseek-ai/dsh-session/types#SessionId');
   assert.equal(agent.strictCodec.typeSymbol, '@deepseek-ai/dsh-session/types#SessionId');
   assert.equal(descriptor.cancellation.parameter, 'signal');

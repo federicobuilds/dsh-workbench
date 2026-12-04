@@ -60,9 +60,10 @@ export function readHarnessStatus(ctx, agent, { isOwner = true } = {}) {
     for (const [, record] of domain.table('events').entries()) {
       if (record?.session !== sessionId || record.v !== 1) continue;
       const item = {};
-      for (const key of ['id', 'kind', 'decision', 'reason', 'reasonCode', 'unit', 'tool', 'seat', 'judge', 'tier', 'requestedTier', 'risk', 'declaredRisk', 'childId']) {
+      for (const key of ['id', 'kind', 'decision', 'reason', 'reasonCode', 'unit', 'tool', 'seat', 'judge', 'model', 'actor', 'callId', 'approval', 'tier', 'requestedTier', 'risk', 'declaredRisk', 'childId']) {
         if (typeof record[key] === 'string') item[key] = safeText(record[key]);
       }
+      if (typeof record.responded === 'boolean') item.responded = record.responded;
       if (Number.isSafeInteger(record.ts)) item.ts = record.ts;
       decisions.push(item);
       counts.total++;
