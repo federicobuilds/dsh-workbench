@@ -52,6 +52,12 @@ export async function reconcileMemorySources(root,session,options={}){
    const before=await readProjectReminders(owner),open=before.records.filter(r=>r.status==='open'&&r.sessionId==='codex-'+session);
    const located=await resolveMemorySources(session,home(options),{registeredPath:state.path,knownPaths:Object.keys(state.sources??{}),discovery:state.discovery,candidateLimit:options.candidateLimit??128,deadlineMs:options.discoveryDeadlineMs??2000});
    const scans={...(state.sources??{})},discovered=[],turns=new Map(Object.entries(state.turns));
+   const legacyUnbound=Object.values(state.turns).filter(t=>!['published','reviewed'].includes(t.status)&&!t.sourcePath&&!t.locatorRescan).map(t=>t.key);
+   if(legacyUnbound.length){
+    // One metadata-only migration per exact pending key. Retain the candidate
+    // catalog while resetting cursors; the normal source limit bounds replay.
+    for(const path of new Set([...Object.keys(scans),...located.sources.map(c=>c.path)]))scans[path]={};
+   }
    // Re-admit only explicitly granted blocked records. Re-reading narrative is
    // deferred to review; source locators and identity remain the sole evidence.
    for(const [key,row] of turns){
@@ -63,7 +69,7 @@ export async function reconcileMemorySources(root,session,options={}){
    const sources=located.sources,limit=Math.max(1,Math.min(8,options.sourceLimit??4)),cursor=state.sourceCursor??0;
    const selected=Array.from({length:Math.min(limit,sources.length)},(_,i)=>sources[(cursor+i)%sources.length]);
    for(const candidate of selected){
-    const previous=scans[candidate.path]??(candidate.path===state.path?state.scan:undefined);
+    const previous=scans[candidate.path]??(!legacyUnbound.length&&candidate.path===state.path?state.scan:undefined);
     const result=await scanCompletedSource(candidate.path,home(options),root,session,previous,options.scanBytes??16*1024*1024);
     result.state.sourceFingerprint=candidate.identity;result.state.caughtUp=result.caughtUp;scans[candidate.path]=result.state;sourceCaughtUp&&=result.caughtUp;
     for(const turn of result.completed){
@@ -74,7 +80,7 @@ export async function reconcileMemorySources(root,session,options={}){
      if(existing){
       // Exact same evidence recovered from an archive can replace an unavailable
       // locator. Narrative/hash and ownership are revalidated, never inferred.
-      if(!['published','reviewed'].includes(existing.status)&&!sources.some(c=>c.path===(existing.sourcePath??state.path))){
+      if(!['published','reviewed'].includes(existing.status)&&(!existing.sourcePath||!sources.some(c=>c.path===existing.sourcePath))){
        const row={...existing,...turn,key,...(route.owner?{owner:route.owner}:{status:'routing-blocked',routingReason:route.reason})};
        if(index>=0)discovered[index]=row;else discovered.push(row);
       }
@@ -86,15 +92,15 @@ export async function reconcileMemorySources(root,session,options={}){
    }
    // Persist progress even when another source is blocked. Unknown roots never
    // reach publication and cannot keep correctly owned source keys from review.
-   await stateAt(root,session,options,s=>{s.sources=scans;s.discovery=located.discovery;s.sourceProblems={missingRegistered:located.missingRegistered,registeredRejected:located.registeredRejected,rejectedCount:located.rejectedCount,rejected:located.rejected.map(r=>({...r,reason:safeEvidence(r.reason).slice(0,240)}))};s.sourceCursor=sources.length?(cursor+selected.length)%sources.length:0;for(const row of discovered)s.turns[row.key]=row;s.owner=owner;if(scans[state.path])s.scan=scans[state.path];});
+   await stateAt(root,session,options,s=>{s.sources=scans;s.discovery=located.discovery;s.sourceProblems={missingRegistered:located.missingRegistered,registeredRejected:located.registeredRejected,rejectedCount:located.rejectedCount,rejected:located.rejected.map(r=>({...r,reason:safeEvidence(r.reason).slice(0,240)}))};s.sourceCursor=sources.length?(cursor+selected.length)%sources.length:0;for(const row of discovered)s.turns[row.key]=row;for(const key of legacyUnbound)if(s.turns[key])s.turns[key].locatorRescan=true;s.owner=owner;if(scans[state.path])s.scan=scans[state.path];});
    const current=await stateAt(root,session,options,s=>structuredClone(s)),records=await readProjectReminders(owner),byId=new Map(records.records.map(r=>[r.id,r]));
-   let pending=0,blocked=0,blockedReason,maintenanceEligible=false;
+   let pending=0,blocked=0,unbound=0,blockedReason,maintenanceEligible=false;
    await stateAt(root,session,options,s=>{
     for(const row of Object.values(s.turns)){
-     if(row.status==='published'||row.status==='reviewed')continue;
+     if(row.status==='published'||row.status==='reviewed'){if(!row.journal)for(const field of ['partialReview','error','retryAt'])delete row[field];continue;}
      if(row.status==='routing-blocked'){blocked++;blockedReason??=row.routingReason;continue;}
-     if(byId.get(row.reminderId)?.status!=='open'&&!row.journal){row.status='reviewed';continue;}
-     pending++;if(!row.private&&!row.readOnly&&!row.interrupted&&(!row.retryAt||row.retryAt<=Date.now()))maintenanceEligible=true;
+     if(byId.get(row.reminderId)?.status!=='open'&&!row.journal){row.status='reviewed';for(const field of ['partialReview','error','retryAt'])delete row[field];continue;}
+     pending++;if(!row.sourcePath){unbound++;blockedReason??='Completed source revision lacks an exact transcript locator; historical coverage remains unverified';continue;}if(!row.private&&!row.readOnly&&!row.interrupted&&(!row.retryAt||row.retryAt<=Date.now()))maintenanceEligible=true;
      if(row.error)blockedReason=row.error;if(row.private)blockedReason='Privacy-sensitive completed source requires its authorized local review route';if(row.readOnly)blockedReason='Explicitly read-only completed source requires a later authorized review';if(row.interrupted)blockedReason='Interrupted source requires human/model review before automatic publication';
     }
    });
@@ -105,7 +111,7 @@ export async function reconcileMemorySources(root,session,options={}){
    if(caughtUp&&unmatched.length)blockedReason=unmatched.length+' existing native review(s) have no completed source in the registered transcripts; historical coverage remains unverified';
    if(located.registeredRejected&&!located.missingRegistered)blockedReason='Registered transcript rejected: '+(located.rejected.find(r=>r.path===state.path)?.reason??'Invalid source identity');
    if(!sources.length)blockedReason??=located.missingRegistered?'Registered transcript is unavailable; exact-session discovery remains pending':'No native transcript locator observed; capture coverage is unverified';
-   return health(root,session,options,{status:blockedReason?'degraded':pending||!caughtUp?'pending':'healthy',pending,blocked,sourceRejected:located.rejectedCount,maintenanceEligible,reason:blockedReason??(!caughtUp?'Source scan catching up':pending?'Completed source revisions awaiting durable review':undefined),lastSourceOffset:scans[state.path]?.offset,stopObserved:Boolean(current.stopObservedAt)});
+   return health(root,session,options,{status:blockedReason?'degraded':pending||!caughtUp?'pending':'healthy',pending,blocked,unbound,sourceRejected:located.rejectedCount,maintenanceEligible,reason:blockedReason??(!caughtUp?'Source scan catching up':pending?'Completed source revisions awaiting durable review':undefined),lastSourceOffset:scans[state.path]?.offset,stopObserved:Boolean(current.stopObservedAt)});
    async function admit(turn,key,target){
     const source='completed:'+turn.id+':'+turn.hash;
     const reminder=await recordMemoryEvent(target,{sessionId:'codex-'+session,source,category:'review',reason:'Review the complete recovered source revision, including corrections, failed operations and uncertainty. Final source capture is independent of Stop.'});
@@ -122,7 +128,7 @@ export async function runMemoryMaintenance(root,session,options={}){
  const job=maintenance.catch(()=>{}).then(async()=>{
   let status=await reconcileMemorySources(root,session,options);if(status.status==='disabled'||!status.pending||(status.status==='degraded'&&!status.maintenanceEligible&&!options.force))return status;
   const state=await stateAt(root,session,options,s=>structuredClone(s));
-  const all=Object.values(state.turns),row=all.find(t=>t.status==='pending'&&all.filter(v=>v.id===t.id).at(-1)?.key===t.key&&!t.private&&!t.readOnly&&!t.interrupted&&(options.force||!t.retryAt||t.retryAt<=Date.now()));
+  const all=Object.values(state.turns),row=all.find(t=>t.status==='pending'&&t.sourcePath&&all.filter(v=>v.id===t.id).at(-1)?.key===t.key&&!t.private&&!t.readOnly&&!t.interrupted&&(options.force||!t.retryAt||t.retryAt<=Date.now()));
   if(!row)return status;
   try{
    const findings=await sourceFindings(row.sourcePath??state.path,home(options),row),prepared=await memoryReviewPacket(row.owner,findings);
