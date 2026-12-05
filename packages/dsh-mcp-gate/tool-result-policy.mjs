@@ -35,3 +35,24 @@ export function completedDiscovery(exec, result, seen) {
   }
   return out;
 }
+
+/** Explain rejected discovery using canonical exit metadata, without retaining output. */
+export function discoveryFailure(exec, result, seen) {
+  const command = exec?.arguments?.command;
+  const calls = mcpCalls(command);
+  if (calls.length !== 1 || (!calls[0].discovery && !calls[0].toolHelp)) return null;
+  const call = calls[0];
+  const key = call.discovery ? `server:${call.server}` : `tool:${call.server}/${call.tool}`;
+  if (completedDiscovery(exec, result, seen).length) return null;
+  const value = result?.value;
+  let reason;
+  if (result?.isError !== false) reason = 'the shell/tool call failed; it did not establish a discovery receipt';
+  else if (classifyMcpResult(result) === 'BACKEND') reason = 'the MCP backend returned an error despite a successful shell wrapper';
+  else if (value?.kind !== 'foreground') reason = 'discovery has no completed foreground result';
+  else if (value.timedOut || value.aborted || value.signal != null) reason = 'discovery was interrupted or timed out';
+  else if (value.exitCode !== 0) reason = `discovery exited with exit code ${Number.isInteger(value.exitCode) ? value.exitCode : 'unknown'}`;
+  else if (value.stdout?.truncated !== false || value.stderr?.truncated !== false) reason = 'discovery output was truncated or its completeness is unknown';
+  else if (!value.stdout?.text?.trim()) reason = 'discovery returned no readable output';
+  else reason = 'discovery was filtered (--head/--jq/--limit), chained, or lacked a verified prerequisite';
+  return { key, reason };
+}

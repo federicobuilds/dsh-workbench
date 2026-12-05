@@ -115,3 +115,24 @@ export function mcpGateDecision(command, seen, grants = new Set()) {
   if (problems.length) return { ok: false, category: maintenanceDenied ? 'MAINTENANCE_DENIED' : 'DISCOVERY', problems: [...new Set(problems)], discovery };
   return { ok: true, discovery };
 }
+
+/** Recovery names protocol steps, never repeats arguments or authorizes effects. */
+export function mcpGateFeedback(command, decision, seen, previous = new Map()) {
+  const prefix = `MCP gate [${decision.category}]: ${decision.problems.join('; and ')}. This call was not run.`;
+  const focus = 'Keep the original user task and requested server/operation. Do not inspect or edit the guard, switch servers, or substitute another workflow to bypass this refusal.';
+  if (decision.category === 'SYNTAX') return `${prefix} Next step: submit the same MCP operation as one direct mcp2cli command with literal arguments, without env/command wrappers, shell expansion, pipes or redirects. Preserve its required arguments; do not guess or silently drop required environment settings. If a required setting prevents this form, report that specific blocker. ${focus}`;
+  const calls = mcpCalls(command);
+  const call = calls.find(c => c.tool && !c.discovery) ?? calls[0];
+  if (decision.category === 'MAINTENANCE_DENIED') {
+    const operation = call?.tool ? `@${call.server} ${call.tool}` : 'the exact server and operation';
+    return `${prefix} Next step: request explicit user authorization for ${operation}. This is an authorization blocker, not a discovery failure; repeating --list or --help cannot grant approval. After authorization, complete any missing discovery and resume only that operation. ${focus}`;
+  }
+  if (!seen.skill) return `${prefix} Next step: load the mcp-router skill with the skill tool. Then continue discovery for the same server and resume the original operation with its original arguments. ${focus}`;
+  if (!call) return `${prefix} Next step: identify the requested server and use its direct --list command; do not invent a tool signature. ${focus}`;
+  const serverMissing = !seen.servers.has(call.server);
+  const key = serverMissing ? `server:${call.server}` : `tool:${call.server}/${call.tool}`;
+  const failed = previous.get(key);
+  const explanation = failed ? ` Previous discovery was not accepted: ${failed}.` : '';
+  const next = serverMissing ? `mcp2cli @${call.server} --list` : `mcp2cli @${call.server} ${call.tool} --help`;
+  return `${prefix}${explanation} Next step: run \`${next}\` and read its complete successful output. Discovery must run alone in the foreground, without --head, --jq, --limit, pipes or redirects; increase the shell output limit if needed. Once the catalog and selected tool help are verified, resume the original operation with its original arguments. ${focus}`;
+}

@@ -5,9 +5,9 @@
  * This plugin gates tool behavior only; it never spends, fetches, or dispatches.
  */
 import { randomUUID } from 'node:crypto';
-import { SHELL_TOOLS, mcpGateDecision, hasObfuscatedMcpExecutable, passiveInspection, emptySeen } from './gates.mjs';
+import { SHELL_TOOLS, mcpGateDecision, mcpGateFeedback, hasObfuscatedMcpExecutable, passiveInspection, emptySeen } from './gates.mjs';
 import { EVENTS_DOMAIN_SPEC, makeEvent, createEventStore } from './event-store.mjs';
-import { loadedMcpRouter, completedDiscovery } from './tool-result-policy.mjs';
+import { loadedMcpRouter, completedDiscovery, discoveryFailure } from './tool-result-policy.mjs';
 
 export const name = 'dsh-governance-gates';
 export const inject = ['tools'];
@@ -24,6 +24,7 @@ export async function applyGates(ctx, sharedEvents) {
   // Per-session MCP discovery state + maintenance grants.
   const mcpSeen = new Map();
   const grants = new Map();
+  const discoveryProblems = new Map();
   const seenFor = (id) => {
     if (!mcpSeen.has(id)) {
       const s = emptySeen();
@@ -79,14 +80,14 @@ export async function applyGates(ctx, sharedEvents) {
       if (typeof command !== 'string' || (!command.includes('mcp2cli') && !hasObfuscatedMcpExecutable(command))) return undefined;
       if (passiveInspection(command)) return undefined;
       const sid = sessionIdOf(exec);
-      if (!sid) return 'MCP gate: discovery and invocation require a calling session.';
+      if (!sid) return 'MCP gate [SESSION]: this invocation was not run because its calling session is missing. Next step: use the normal shell tool in the current chat. If that still fails, report the session-binding error; do not switch servers or change the task.';
       const seen = seenFor(sid);
       const decision = mcpGateDecision(command, seen, grants.get(sid));
       if (decision.ok) return undefined;
-      const reason = `MCP gate [${decision.category}]: ${decision.problems.join('; and ')}.`;
+      const reason = mcpGateFeedback(command, decision, seen, discoveryProblems.get(sid));
       void record(makeEvent({ kind: 'mcp-gate', session: sid, decision: 'denied', reason: decision.problems.join('; '), tool: toolName }));
       return reason;
-    } catch { return 'kilo MCP gate failure: mcp2cli call denied (fail closed)'; }
+    } catch { return 'MCP gate [INTERNAL]: this invocation was not run because evaluation failed. Next step: report the guard failure as a host blocker; do not retry equivalent shell forms or change the requested operation.'; }
   });
 
   // 2) Track discovery + skill read so later calls pass (observed after execution).
@@ -101,7 +102,16 @@ export async function applyGates(ctx, sharedEvents) {
         void record(makeEvent({ kind: 'info', session: sid, decision: 'mcp-discovery', tool: 'skill:mcp-router', reason: 'verified mcp-router load' }));
       }
       if (SHELL_TOOLS.has(toolName) && typeof exec?.arguments?.command === 'string') {
-        for (const receipt of completedDiscovery(exec, result, seen)) {
+        const receipts = completedDiscovery(exec, result, seen);
+        let problems = discoveryProblems.get(sid);
+        const failure = discoveryFailure(exec, result, seen);
+        if (failure) {
+          if (!problems) discoveryProblems.set(sid, problems = new Map());
+          if (problems.size >= 64 && !problems.has(failure.key)) problems.delete(problems.keys().next().value);
+          problems.set(failure.key, failure.reason);
+        }
+        for (const receipt of receipts) {
+          problems?.delete(receipt.kind === 'server' ? `server:${receipt.server}` : `tool:${receipt.server}/${receipt.tool}`);
           if (receipt.kind === 'server') seen.servers.add(receipt.server);
           else seen.tools.add(`${receipt.server}/${receipt.tool}`);
           void record(makeEvent({ kind: 'info', session: sid, decision: 'mcp-discovery', tool: receipt.kind === 'server' ? `server:${receipt.server}` : `tool:${receipt.server}/${receipt.tool}`, reason: 'verified discovery receipt' }));
