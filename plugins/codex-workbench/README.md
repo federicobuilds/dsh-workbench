@@ -49,6 +49,46 @@ Codex adapters for the five selected DSH capabilities. The original progress hos
 React controls, verification policies, memory engines, semantic index and Judge
 decision functions are vendored. `PARITY.md` records acceptance boundaries.
 
+## Memory routing, recovery and audits
+
+A chat keeps its own execution state. Shared memory follows the verified project
+owner. A source outside that owner needs two exact-session entries in
+`.codex-workbench/config.json`:
+
+- Source workspace: `{"memoryProjects":[{"session":"SESSION_ID","project":"/absolute/owner"}]}`.
+- Owning workspace: `{"memorySources":[{"session":"SESSION_ID","cwd":"/absolute/source"}]}`.
+
+These grants apply to that session and source directory. Other chats, including
+child sessions, require their own verified route. Missing or conflicting grants
+remain blocked. Existing descendant mappings and the nearest existing memory
+ancestor still work. Memory tools, reminder hooks and Stop use the same resolver.
+
+Recovery searches native active and archived source locations by exact session
+identity. Each completed revision retains its original locator, range and narrative
+hash; replacements are rejected. Separate archive snapshots have separate cursors.
+A blocked foreign turn does not prevent later owned turns from being reviewed.
+Compressed sources use resumable decoded offsets without retaining a decompressed
+copy. Seeking a compressed prefix can still take time.
+
+Run a bounded publication audit with an explicit JSON array of absolute roots:
+
+```sh
+node plugins/codex-workbench/src/memory-audit.mjs --projects /absolute/projects.json --state /absolute/local/audit.json --timeout-ms 30000
+```
+
+Each workspace runs in a separate process group with a deadline. The next workspace
+continues after a timeout. `--resume` retains prior observations and retries pending
+slots; add `--retry-failed` to retry failures. Start a new audit for fresh validation.
+The result distinguishes publication validity from pending source reviews. Inspect
+each workspace status even when the audit command completes successfully.
+
+The audit replaces one private metadata checkpoint, capped at 512 KiB. It stores
+counts and missing references, with no transcripts or memory bodies. Closed
+reminders discard obsolete baseline document-hash maps but retain source identity,
+resolution and deduplication keys. Open reminders keep their full evidence. Routine
+unchanged capture health stays local, with a five-minute cloud heartbeat; changed
+pending or error state is mirrored immediately.
+
 ## Data ownership
 
 Progress, timing calibration, check evidence, jobs, child-agent status, recent messages

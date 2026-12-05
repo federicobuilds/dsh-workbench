@@ -28,7 +28,8 @@ export function apply(ctx) {
       const currentDirectory = agent.session?.header?.cwd
         ? undefined
         : await ctx.get('workingDirectory')?.ensure?.(agent, signal);
-      const project = await resolveSessionProject(agent.session, currentDirectory, engine, signal);
+      const authority = ctx.get('memoryAuthority');
+      const project = authority?.resolve ? await authority.resolve(agent.session, currentDirectory, engine, signal) : await resolveSessionProject(agent.session, currentDirectory, engine, signal);
       if (!project) throw new Error('No shared memory exists for this project. For an explicitly selected project, use the Shared Memory CLI with its absolute root.');
       signal?.throwIfAborted();
       if (args.action === 'update' || args.action === 'publish') {

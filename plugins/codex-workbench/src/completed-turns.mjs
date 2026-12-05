@@ -54,7 +54,7 @@ function fold(row,start,end,state,root,session){
   const finalHash=typeof p.last_agent_message==='string'?sha(t.hash+'\0complete\0'+p.last_agent_message):t.hash;
   const owned=typeof state.cwd==='string'&&contained(root,resolve(state.cwd));
   t.completedAt=time(row.timestamp);
-  return {...t,hash:finalHash,end,completedAt:time(row.timestamp),interrupted:p.type==='task_aborted',owned};
+  return {...t,hash:finalHash,end,cwd:state.cwd,completedAt:time(row.timestamp),interrupted:p.type==='task_aborted',owned};
  }
  return null;
 }
@@ -62,17 +62,26 @@ function fold(row,start,end,state,root,session){
 export async function scanCompletedSource(path,home,root,session,previous={},maxBytes=16*1024*1024){
  const source=await validateSource(path,home),compressed=path.endsWith('.zst');
  const state=structuredClone(previous),identity=String(source.stat.ino);
- if(state.identity!==identity||source.stat.size<(state.offset??0)||state.path!==source.path||(state.size===source.stat.size&&state.mtimeMs!==undefined&&state.mtimeMs!==source.stat.mtimeMs)){state.offset=0;state.header=false;state.current=null;state.path=source.path;state.identity=identity;}
+ if(state.identity!==identity||(!compressed&&source.stat.size<(state.offset??0))||(compressed&&state.size!==undefined&&source.stat.size!==state.size)||state.path!==source.path||(state.size===source.stat.size&&state.mtimeMs!==undefined&&state.mtimeMs!==source.stat.mtimeMs)){state.offset=0;state.header=false;state.current=null;state.path=source.path;state.identity=identity;}
  state.size=source.stat.size;state.mtimeMs=source.stat.mtimeMs;
  const completed=[];let consumed=0;
+ const decorate=t=>({...t,sourcePath:source.path,sourceInode:identity,sourceSession:session,sourceIdentity:identity+':'+source.stat.size+':'+source.stat.mtimeMs});
  if(compressed){
   // Compressed files are immutable snapshots. Replay on replacement, skip unchanged.
   const fingerprint=identity+':'+source.stat.size+':'+source.stat.mtimeMs;
   if(state.compressed===fingerprint)return {state,completed,caughtUp:true};
-  state.offset=0;state.header=false;state.current=null;
+  const resume=state.offset??0;let decodedOffset=0,caughtUp=true;
   const input=createReadStream(source.path),decoded=input.pipe(createZstdDecompress());input.on('error',e=>decoded.destroy(e));
-  try{for await(const line of createInterface({input:decoded,crlfDelay:Infinity})){if(!line.trim())continue;const start=state.offset;state.offset+=Buffer.byteLength(line)+1;const t=fold(JSON.parse(line),start,state.offset,state,root,session);if(t)completed.push(t);}}finally{input.destroy();decoded.destroy();}
-  state.compressed=fingerprint;return {state,completed,caughtUp:true};
+  try{for await(const line of createInterface({input:decoded,crlfDelay:Infinity})){
+   const start=decodedOffset;decodedOffset+=Buffer.byteLength(line)+1;
+   if(decodedOffset<=resume)continue;
+   if(start<resume)throw Error('Compressed source cursor no longer matches a record boundary');
+   consumed+=decodedOffset-start;state.offset=decodedOffset;
+   if(line.trim()){const t=fold(JSON.parse(line),start,decodedOffset,state,root,session);if(t)completed.push(decorate(t));}
+   if(consumed>=maxBytes){caughtUp=false;break;}
+  }}finally{input.destroy();decoded.destroy();}
+  if(caughtUp)state.compressed=fingerprint;
+  return {state,completed,caughtUp};
  }
  const file=await open(source.path,'r');
  try{
@@ -82,7 +91,7 @@ export async function scanCompletedSource(path,home,root,session,previous={},max
   while(consumed<maxBytes||carry.length){
    const b=Buffer.alloc(256*1024),{bytesRead}=await file.read(b,0,b.length,position);if(!bytesRead)break;
    position+=bytesRead;consumed+=bytesRead;carry=Buffer.concat([carry,b.subarray(0,bytesRead)]);
-   let n;while((n=carry.indexOf(10))>=0){const line=carry.subarray(0,n).toString('utf8');const end=lineStart+n+1;if(line.trim()){const t=fold(JSON.parse(line),lineStart,end,state,root,session);if(t)completed.push(t);}lineStart=end;carry=carry.subarray(n+1);state.offset=end;}
+   let n;while((n=carry.indexOf(10))>=0){const line=carry.subarray(0,n).toString('utf8');const end=lineStart+n+1;if(line.trim()){const t=fold(JSON.parse(line),lineStart,end,state,root,session);if(t)completed.push(decorate(t));}lineStart=end;carry=carry.subarray(n+1);state.offset=end;}
    if(carry.length>64*1024*1024)throw Error('Native source record exceeds supported 64 MB size');
   }
   return {state,completed,caughtUp:state.offset>=source.stat.size};
@@ -90,15 +99,19 @@ export async function scanCompletedSource(path,home,root,session,previous={},max
 }
 
 export async function sourceFindings(path,home,turn){
- await validateSource(path,home);const texts=[];let offset=0;
+ path=turn.sourcePath??path;const source=turn.sourceSession?await validateSourceHeader(path,home,turn.sourceSession):await validateSource(path,home);
+ if(turn.sourceInode&&String(source.stat.ino)!==turn.sourceInode)throw Error('Source file replaced before evidence review');
+ const texts=[];let offset=0,rangeHash=sha('');
  const input=createReadStream(path,path.endsWith('.zst')?{}:{start:turn.start,end:turn.end-1}),stream=path.endsWith('.zst')?input.pipe(createZstdDecompress()):input;
  input.on('error',e=>stream!==input&&stream.destroy(e));
  try{for await(const line of createInterface({input:stream,crlfDelay:Infinity})){
   const start=offset;offset+=Buffer.byteLength(line)+1;if(path.endsWith('.zst')&&(start<turn.start||start>=turn.end))continue;
   if(!line.trim())continue;const row=JSON.parse(line),p=row.payload??{};
-  if(row.type==='response_item'&&p.type==='message'&&['user','assistant'].includes(p.role))texts.push({role:p.role,text:content(p)});
+  if(row.type==='response_item'&&p.type==='message'&&['user','assistant'].includes(p.role)){const text=content(p);texts.push({role:p.role,text});rangeHash=sha(rangeHash+'\0'+p.role+'\0'+text);}
+  if(row.type==='event_msg'&&['task_complete','task_aborted'].includes(p.type)&&typeof p.last_agent_message==='string')rangeHash=sha(rangeHash+'\0complete\0'+p.last_agent_message);
   if(row.type==='event_msg'&&p.type==='task_complete'&&typeof p.last_agent_message==='string'&&!texts.some(x=>x.text===p.last_agent_message))texts.push({role:'assistant',text:p.last_agent_message});
- }}finally{input.destroy();if(stream!==input)stream.destroy();}
+ }}catch(error){throw Error('Source range changed or is unreadable: '+error.message);}finally{input.destroy();if(stream!==input)stream.destroy();}
+ if(turn.hash&&rangeHash!==turn.hash)throw Error('Source narrative revision changed before evidence review');
  const findings=[];
  for(const item of texts){
   if(instructionEnvelope(item.text)||/^::browser-complete\{[^\n]+\}\s*$/.test(item.text))continue;
@@ -111,4 +124,13 @@ export async function sourceFindings(path,home,turn){
  if(!findings.length)throw Error('Completed source has no readable narrative');
  if(findings.length>2000||JSON.stringify(findings).length>2*1024*1024)throw Error('Source exceeds bounded recovery capacity; whole-turn review remains pending');
  return findings;
+}
+
+// Verify candidate identity before any narrative can enter recovery. Header reads
+// are bounded and archives are decoded in memory without transcript copies.
+export async function validateSourceHeader(path,home,session){
+ const source=await validateSource(path,home);const input=createReadStream(source.path),stream=source.path.endsWith('.zst')?input.pipe(createZstdDecompress()):input;
+ input.on('error',e=>stream!==input&&stream.destroy(e));let head=Buffer.alloc(0);
+ try{for await(const chunk of stream){head=Buffer.concat([head,chunk]);const end=head.indexOf(10);if(end>=0){const row=JSON.parse(head.subarray(0,end).toString('utf8'));if(row.type!=='session_meta'||(row.payload?.id??row.payload?.session_id)!==session)throw Error('Transcript session identity mismatch');return {...source,header:row.payload};}if(head.length>256*1024)throw Error('Transcript header exceeds bounded recovery capacity');}throw Error('Transcript session header is incomplete');}
+ finally{input.destroy();if(stream!==input)stream.destroy();}
 }

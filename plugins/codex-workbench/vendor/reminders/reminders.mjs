@@ -120,6 +120,7 @@ export function createReminders(table) {
         }
         const next = {
           ...record,
+          documentHashes: {},
           status: decision,
           resolution,
           closedAt: Date.now(),

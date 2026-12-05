@@ -3,6 +3,23 @@ import { createReminders, presentReminder, REMINDER_DOMAIN } from './reminders.m
 
 const schema = REMINDER_DOMAIN.tables.reminders.valueSchema;
 
+export async function compactProjectReminders(project) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { revision, records } = await readProjectReminders(project);
+    let compacted = 0;
+    const next = records.map(row => {
+      schema.parse(row);
+      if (row.status === 'open' || !Object.keys(row.documentHashes).length) return row;
+      compacted++;
+      return { ...row, documentHashes: {} };
+    });
+    const bytesBefore = Buffer.byteLength(JSON.stringify(records)), bytesAfter = Buffer.byteLength(JSON.stringify(next));
+    if (!compacted) return { compacted, bytesBefore, bytesAfter };
+    try { await writeProjectReminders(project, revision, next); return { compacted, bytesBefore, bytesAfter }; }
+    catch (error) { if (error.code !== 'MEMORY_REVISION_CONFLICT' || attempt === 3) throw error; }
+  }
+}
+
 export async function projectReminders(project, action, input, legacyRecords = []) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const { revision, records } = await readProjectReminders(project);
@@ -65,8 +82,14 @@ export async function recordMemoryEvent(project, event, legacyRecords = [], engi
   return presentReminder(record);
 }
 
-export async function resolveReminder(project, { id, reason, selector, dismiss = false }, legacyRecords) {
-  const engine = await loadMemoryEngine();
+export async function resolveReminder(project, { id, reason, selector, dismiss = false }, legacyRecords, engine) {
+  engine ??= await loadMemoryEngine();
+  if (dismiss && typeof engine.projectIdOf === 'function') {
+    const owner = await engine.memoryRootOf(project);
+    return presentReminder(await projectReminders(owner.project, 'close', {
+      projectId: engine.projectIdOf(owner.project), id, decision: 'dismissed', reason,
+    }, legacyRecords));
+  }
   const snapshot = await engine.buildMemorySnapshot(project);
   const doc = snapshot.docs.find(doc => doc.kind === 'markdown' && (doc.id === selector || doc.rel === selector));
   const open = (await projectReminders(project, 'list', snapshot.projectId, legacyRecords)).find(row => row.id === id);

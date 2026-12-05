@@ -111,6 +111,7 @@ export function createReminders(table) {
         const next = {
           ...record,
           status: decision,
+          documentHashes: {},
           resolution,
           closedAt: Date.now(),
           ...(decision === 'verified' ? { revision, document: document.path } : {}),

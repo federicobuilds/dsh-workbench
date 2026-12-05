@@ -123,7 +123,7 @@ export async function ingest(event, dependencies = {}) {
   if (config.progress) await saveCard(root, id, result.value);
   const hasMemory = config.memory && ['SessionStart','UserPromptSubmit','Stop'].includes(kind) ? await (async () => {
     try {
-      const owningMemory = await (await loadMemoryEngine()).memoryRootOf(await memoryProject(root));
+      const owningMemory = await (await loadMemoryEngine()).memoryRootOf(await memoryProject(root, id));
       return await access(join(owningMemory.root, 'INDEX.md')).then(() => true, () => false);
     } catch { return false; }
   })() : false;
@@ -163,7 +163,7 @@ export async function ingest(event, dependencies = {}) {
     }
     if (config.memory && config.judge && hasMemory && event.last_assistant_message && !event.stop_hook_active && !result.memoryMaintenance) {
       try {
-        const project = await memoryProject(root), engine = await loadMemoryEngine(), snapshot = await engine.buildMemorySnapshot(project);
+        const project = await memoryProject(root, id), engine = await loadMemoryEngine(), snapshot = await engine.buildMemorySnapshot(project);
         const records = await projectReminders(project, 'list', snapshot.projectId);
         const user = result.events.findLast(e => e.type === 'user/message' && e.data.id === event.turn_id);
         const state = memoryContext(fallbackSession, {seq:user?.seq ?? 0}, snapshot, records);

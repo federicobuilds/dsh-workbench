@@ -51,6 +51,7 @@ export async function loadMemoryEngine(options = {}) {
   const legacy = await loadLegacyEngine(options.engineRoot);
   return {
     memoryRootOf: legacy.memoryRootOf,
+    projectIdOf: legacy.projectIdOf,
     async buildMemorySnapshot(project) {
       return await readHtmlSnapshot(await legacy.memoryRootOf(project)) ?? legacy.buildMemorySnapshot(project);
     },
@@ -113,9 +114,20 @@ export async function resolveSessionProject(session, currentDirectory, engine, s
   } catch (error) {
     if (signal?.aborted) throw error;
   }
-  for (const candidate of new Set([...candidates, cwd])) {
+  for (const candidate of new Set([cwd, ...candidates])) {
     const root = await engine.memoryRootOf(candidate).catch(missing);
     if (root) return root.project;
+  }
+  // Nested checkouts may have no authority of their own. Reuse the nearest
+  // established ancestor; never scan children or climb into home/root.
+  const userHome = await realpath(homedir());
+  const canonicalCwd = await realpath(cwd).catch(error => { missing(error); return cwd; });
+  let ancestor = dirname(canonicalCwd);
+  for (let depth = 0; depth < 64 && ancestor !== dirname(ancestor) && ancestor !== userHome; depth++) {
+    signal?.throwIfAborted();
+    const root = await engine.memoryRootOf(ancestor).catch(missing);
+    if (root) return root.project;
+    ancestor = dirname(ancestor);
   }
   return null;
 }

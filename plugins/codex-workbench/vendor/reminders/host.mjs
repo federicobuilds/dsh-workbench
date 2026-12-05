@@ -36,7 +36,8 @@ export async function apply(ctx) {
 
   async function projectOf(session, signal) {
     const engine = await loadMemoryEngine();
-    const project = await resolveSessionProject(session, undefined, engine, signal);
+    const authority = ctx.get('memoryAuthority');
+    const project = authority?.resolve ? await authority.resolve(session, undefined, engine, signal) : await resolveSessionProject(session, undefined, engine, signal);
     return { engine, project };
   }
 
@@ -152,9 +153,9 @@ export async function apply(ctx) {
       if (!agent || agent.session.header?.origin === 'subagent') return '';
       try {
         let known = knownProjects.get(agent.session.id);
-        if (!known) {
-          const { engine, project } = await projectOf(agent.session, lifetime.signal);
-          if (!project) return '';
+        const { engine, project } = await projectOf(agent.session, lifetime.signal);
+        if (!project) return '';
+        if (!known || known.project !== project) {
           const snapshot = await engine.buildMemorySnapshot(project);
           known = { project, id: snapshot.projectId };
           knownProjects.set(agent.session.id, known);

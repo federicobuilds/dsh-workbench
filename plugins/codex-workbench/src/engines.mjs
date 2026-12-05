@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { sharedMemory, loadMemoryEngine, publishMemory, resolveSessionProject, updateHtmlMemory } from '../vendor/memory/memory.mjs';
+import { sharedMemory, loadMemoryEngine, publishMemory, updateHtmlMemory } from '../vendor/memory/memory.mjs';
 import { recordMemoryEvent, resolveReminder, projectReminders } from '../vendor/reminders/project-store.mjs';
 import { presentReminder } from '../vendor/reminders/reminders.mjs';
 import { redactText } from '../vendor/redaction.mjs';
@@ -11,20 +11,21 @@ import { closeBridge, bridgeCall } from './host-bridge.mjs';
 import { recordRuntimeAudit, readRuntimeAudit } from './runtime-audit.mjs';
 import { decideOriginal } from './judge.mjs';
 import { memoryCheckpoint } from './memory-workflow.mjs';
+import {resolveMemoryOwner} from './memory-routing.mjs';
 import {memoryCaptureStatus} from './memory-reconciliation.mjs';
 
-export async function memoryProject(root) {
+export async function memoryProject(root, session) {
   const engine = await loadMemoryEngine();
-  const owner = await resolveSessionProject(null, root, engine, AbortSignal.timeout(3000));
+  const owner = await resolveMemoryOwner(root, session, engine, AbortSignal.timeout(3000));
   if (!owner) throw new Error('No existing shared memory was found for this project. Follow the project memory convention before initializing anything.');
   return owner;
 }
 export async function memory(root, args) {
   const capture = args.session ? await memoryCaptureStatus(root,args.session) : null;
-  root = await memoryProject(root);
+  root = await memoryProject(root, args.session);
   if (args.action === 'publish') {
     const publication = await publishMemory(root);
-    return { ...publication, workflow: await memoryCheckpoint(root, { settle: true }),capture };
+    return { ...publication, workflow: await memoryCheckpoint(root, { session: args.session, settle: true }),capture };
   }
   if (args.action === 'checkpoint') return {...await memoryCheckpoint(root, { session: args.session }),capture};
   if (args.action === 'update') {
@@ -36,7 +37,7 @@ export async function memory(root, args) {
   return capture ? {...result,capture} : result;
 }
 export async function reminders(root, args) {
-  root = await memoryProject(root);
+  root = await memoryProject(root, args.session);
   const engine = await loadMemoryEngine();
   if (['suggest','milestone','handoff'].includes(args.action)) {
     validSession(args.session);

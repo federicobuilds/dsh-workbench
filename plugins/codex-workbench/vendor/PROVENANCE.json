@@ -12,7 +12,7 @@
       "file": "memory/memory.mjs",
       "source": "packages/dsh-shared-memory/memory.mjs",
       "sourceSha256": "1d2cd254bd5447a4d32e194cc4421b60f7d1c64bfb8b83c4f23556ea9c93f57d",
-      "sha256": "26ca51c958c28f68bd02340cebc616b1bc3df5a01d718761a822d11aae976080",
+      "sha256": "15b5d3ab2cbf4c514a25af4e2e2916ecabd1a1c84c12d96ec9ed884cfbf0c062",
       "modified": true
     },
     {
@@ -40,14 +40,14 @@
       "file": "reminders/project-store.mjs",
       "source": "packages/dsh-memory-reminders/project-store.mjs",
       "sourceSha256": "4e50c29f9f03af6610d18c0e639a9eaa481f814d06950706d1928e1b1f8892a6",
-      "sha256": "12f373bbde602f77af4d0ca6af41838a3eca808b171cf857907f67c8d59dea01",
+      "sha256": "843600e04beb8a408fe3262632f8e17ca2c85ff2341f5883e779f2e5e00e5aaa",
       "modified": true
     },
     {
       "file": "reminders/reminders.mjs",
       "source": "packages/dsh-memory-reminders/reminders.mjs",
-      "sourceSha256": "ce0127f2cbf9d63c5aefe5bcf36c91d1259ee4e1b1e48405316a3496b75342b3",
-      "sha256": "96529d3d2854cb5f34c9cc254929cade8d8c6139ba4680441bc39a3b95ba71ee",
+      "sourceSha256": "ba1212b0cf557319d44e13dad759e9a8be459486c75dece7b87658d34fbb40bd",
+      "sha256": "5f5f059764902d2feca714ef13f8c2eae6ae666b06969cf3ef0f67a10b59b6f9",
       "modified": true
     },
     {
@@ -264,14 +264,14 @@
       "file": "memory/host.mjs",
       "source": "packages/dsh-shared-memory/index.mjs",
       "sourceSha256": "a37f0341be46800ca692cabede8226b8b9920928cbd87fcde36624836ede19c4",
-      "sha256": "a37f0341be46800ca692cabede8226b8b9920928cbd87fcde36624836ede19c4",
-      "modified": false
+      "sha256": "3f0c80d823dd1ba75582c2b3381c509762ba410106a2b7fb66935a34d4375075",
+      "modified": true
     },
     {
       "file": "reminders/host.mjs",
       "source": "packages/dsh-memory-reminders/index.mjs",
       "sourceSha256": "0abe7b8ba5c5145a30ff47aa5d2f1584ed9640a1753ce7e0305f61a6f97f5048",
-      "sha256": "04a9a3b6b6e35a60475c6687b9143b0e40ef3ddea18fd0c52ab536cfb3256f1c",
+      "sha256": "eccbb27acc372b7a21666a6de383b83c16bf87247b7b7a577c52b02101a30f56",
       "modified": true
     },
     {

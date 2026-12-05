@@ -14,6 +14,7 @@ import { decideOriginal } from './judge.mjs';
 import { nativeFilesystem } from './native-fs.mjs';
 import { runtimeDir, semanticIndexDir, withSession, validSession, settingsFor } from './state.mjs';
 import { recordRuntimeAudit, safeDiagnostic } from './runtime-audit.mjs';
+import {resolveMemoryOwner} from './memory-routing.mjs';
 import { TaskOrganizationService } from '../vendor/task-organization/host.mjs';
 
 const hosts = new Map();
@@ -72,6 +73,7 @@ async function createHost(root, options) {
     tools: { register(definition) { definitions.set(definition.name, definition); return () => definitions.delete(definition.name); },
       guard(fn) { guards.push(fn); return () => guards.splice(guards.indexOf(fn), 1); } },
     workingDirectory: { ensure: async () => root, get: () => root },
+    memoryAuthority: { resolve: (session, currentDirectory, engine, signal) => resolveMemoryOwner(session?.header?.cwd ?? currentDirectory ?? root, session?.nativeId ?? session?.id?.replace(/^codex-/, ''), engine, signal) },
     sessions: { get: id => sessions.get(id) },
     agents: { get: id => agents.get(id), list: () => [...agents.values()], isOwnedBy: (id, parent) => agents.get(id)?.parentId === parent.id },
     goals: { get: agent => goals.get(agent.session.id) },

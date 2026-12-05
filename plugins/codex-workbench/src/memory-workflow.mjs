@@ -1,8 +1,9 @@
 // Codex completion policy. Prose stays in the existing shared memory; this module
 // owns only evidence settlement, bounded continuation and persisted recovery state.
-import { loadMemoryEngine, resolveSessionProject, readProjectReminders } from '../vendor/memory/memory.mjs';
+import { loadMemoryEngine, readProjectReminders } from '../vendor/memory/memory.mjs';
 import { projectReminders, documentsCovering, resolveReminder, recordMemoryEvent } from '../vendor/reminders/project-store.mjs';
 import { presentReminder } from '../vendor/reminders/reminders.mjs';
+import {resolveMemoryOwner} from './memory-routing.mjs';
 import { withSession, sha } from './state.mjs';
 
 export const MEMORY_CONTINUATION = 'Workbench memory completion:';
@@ -14,7 +15,7 @@ export const nonUserControlPrompt = text => String(text).startsWith("This is an 
 export async function requireTurnReview(root, event) {
   if (!event.turn_id || event.memory_maintenance || String(event.prompt ?? '').startsWith(MEMORY_CONTINUATION) || nonUserControlPrompt(event.prompt ?? '') || event.stop_hook_active) return;
   const engine = await loadMemoryEngine();
-  const owner = await resolveSessionProject(null, root, engine, AbortSignal.timeout(3000));
+  const owner = await resolveMemoryOwner(root, event.session_id, engine, AbortSignal.timeout(3000));
   if (!owner) return;
   const review = await withSession(root, event.session_id, state => {
     if (state.memoryCapture?.turn === event.turn_id) return state.memoryCapture;
@@ -45,7 +46,7 @@ async function refreshCaptureReview(root, session) {
   const capture = await withSession(root, session, state => state.memoryCapture);
   if (!capture?.lastActivityAt) return;
   const engine = await loadMemoryEngine();
-  const owner = await resolveSessionProject(null, root, engine, AbortSignal.timeout(3000));
+  const owner = await resolveMemoryOwner(root, session, engine, AbortSignal.timeout(3000));
   if (!owner) return;
   const { records } = await readProjectReminders(owner);
   const row = records.find(r => r.sessionId === 'codex-' + session && r.source === capture.source);
@@ -58,7 +59,7 @@ async function refreshCaptureReview(root, session) {
 
 export async function memoryCheckpoint(root, { session, settle = false, persist = false } = {}) {
   const engine = await loadMemoryEngine();
-  const owner = await resolveSessionProject(null, root, engine, AbortSignal.timeout(3000));
+  const owner = await resolveMemoryOwner(root, session, engine, AbortSignal.timeout(3000));
   if (!owner) return { enabled: false, openCount: 0, sessionOpenCount: 0, reminders: [] };
   let snapshot = await engine.buildMemorySnapshot(owner);
   let validation = engine.validateSnapshot(snapshot);
