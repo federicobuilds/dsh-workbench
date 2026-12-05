@@ -6,10 +6,10 @@
   "description": "Session governance, worker routing, checks, and activity reporting.",
   "engines": {
     "node": ">=24.9.0",
-    "dsh": "0.2.2-rc.3"
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.5"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-session": "0.2.2-rc.3"
+    "@deepseek-ai/dsh-session": "0.2.2-rc.3 || 0.2.2-rc.5"
   },
   "exports": {
     ".": "./index.mjs",

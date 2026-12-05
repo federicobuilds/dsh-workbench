@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Organize DSH chats into workspace folders and read archived history.",
   "engines": {
-    "dsh": "0.2.2-rc.3"
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.5"
   },
   "exports": {
     ".": "./index.mjs",

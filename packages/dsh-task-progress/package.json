@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-only",
   "description": "EVM, analogy, and survival-calibrated station clock & progress bar above the composer with non-interrupting model guidance and read-only DSH governance integration.",
   "engines": {
-    "dsh": "0.2.2-rc.3"
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.5"
   },
   "exports": {
     ".": "./index.js",

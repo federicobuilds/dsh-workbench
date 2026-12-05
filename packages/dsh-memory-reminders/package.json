@@ -6,7 +6,7 @@
   "description": "Track project memory updates prompted by durable decisions and milestones.",
   "engines": {
     "node": ">=24.9.0",
-    "dsh": "0.2.2-rc.3"
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.5"
   },
   "peerDependencies": {
     "@dsh-workbench/dsh-governance": "^1.1.5",

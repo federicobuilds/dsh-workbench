@@ -6,7 +6,7 @@
   "description": "Read and verify the same project memory from DSH, Codex, and Kilo.",
   "engines": {
     "node": ">=24.9.0",
-    "dsh": "0.2.2-rc.3"
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.5"
   },
   "bin": {
     "dsh-shared-memory": "./cli.mjs"

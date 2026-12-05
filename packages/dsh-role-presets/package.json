@@ -6,7 +6,7 @@
   "main": "./index.mjs",
   "description": "Role presets and worker patterns for DeepSeek Harness.",
   "engines": {
-    "dsh": "0.2.2-rc.3"
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.5"
   },
   "exports": {
     ".": "./index.mjs",

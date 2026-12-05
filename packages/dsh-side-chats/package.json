@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Branch from a selected message into a separate chat.",
   "engines": {
-    "dsh": "0.2.2-rc.3"
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.5"
   },
   "exports": {
     ".": "./index.mjs",
@@ -44,7 +44,7 @@
   },
   "license": "AGPL-3.0-only",
   "peerDependencies": {
-    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3 || 0.2.2-rc.5",
     "zod": "^4.0.0"
   }
 }

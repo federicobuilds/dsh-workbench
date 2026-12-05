@@ -1,6 +1,6 @@
 # DSH Workbench
 
-DSH Workbench provides 29 plugins for DeepSeek Harness 0.2.2-rc.3. The collection includes session editing and deletion, workspace search and placement, role and worker governance, progress indicators, and macOS computer-use guidance. Browse the [package catalog](site/index.json) or the README in each package.
+DSH Workbench provides 29 plugins for DeepSeek Harness 0.2.2-rc.3 and 0.2.2-rc.5. The collection includes session editing and deletion, workspace search and placement, role and worker governance, progress indicators, and macOS computer-use guidance. Browse the [package catalog](site/index.json) or the README in each package.
 
 ## Codex Workbench
 

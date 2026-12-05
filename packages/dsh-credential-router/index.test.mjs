@@ -37,7 +37,7 @@ test('package metadata and bundle patch expose the standalone preset', () => {
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.engines.node, '>=24.9.0');
-  assert.equal(pkg.engines.dsh, '0.2.2-rc.3');
+  assert.equal(pkg.engines.dsh, '0.2.2-rc.3 || 0.2.2-rc.5');
   assert.equal(pkg.scripts.test, 'node --test *.test.mjs');
   assert.equal(pkg.exports['.'], './index.mjs');
   assert.ok(pkg.files.includes('*.mjs'));

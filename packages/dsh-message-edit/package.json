@@ -7,7 +7,7 @@
   "description": "Edit actual message text in-place or in a fork, switch models on user regeneration, and hold queued messages aside while editing.",
   "engines": {
     "node": ">=24.9.0",
-    "dsh": "0.2.2-rc.3"
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.5"
   },
   "exports": {
     ".": "./dist/index-3.3.1.js",

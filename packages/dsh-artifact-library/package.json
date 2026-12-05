@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Browse and reuse deliverables across DSH conversations.",
   "engines": {
-    "dsh": "0.2.2-rc.3"
+    "dsh": "0.2.2-rc.3 || 0.2.2-rc.5"
   },
   "exports": {
     ".": "./index.mjs",
